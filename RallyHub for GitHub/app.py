@@ -49,30 +49,10 @@ BOOKINGS = []
 
 # ---------------------------------------------------------------------------
 # COACHES
-# SAMPLE_COACHES are made-up profiles for the demo. Listings that coaches post
+# SAMPLE_COACHES are made-up example profiles (marked "Sample" on the site). Listings that coaches post
 # through the website are saved to coach_posts.json so they survive restarts.
 # ---------------------------------------------------------------------------
 SAMPLE_COACHES = [
-    {"id": 1, "name": "Maria Alvarez", "sports": ["Tennis"], "rate": 55, "years": 8,
-     "levels": ["Beginner", "Intermediate"], "groups": ["Kids", "Adults"],
-     "formats": ["Private", "Group"], "area": "Central Austin",
-     "bio": "Patient, fundamentals-first coaching for new and returning players. I break every stroke down step by step.",
-     "contact": "", "posted": None, "sample": True},
-    {"id": 2, "name": "Jake Thompson", "sports": ["Tennis"], "rate": 75, "years": 12,
-     "levels": ["Intermediate", "Advanced"], "groups": ["Teens", "Adults"],
-     "formats": ["Private", "Clinics"], "area": "Downtown",
-     "bio": "Match strategy and serve mechanics for competitive club and high school players.",
-     "contact": "", "posted": None, "sample": True},
-    {"id": 3, "name": "Luis Ortega", "sports": ["Padel"], "rate": 70, "years": 6,
-     "levels": ["Beginner", "Intermediate", "Advanced"], "groups": ["Adults"],
-     "formats": ["Private", "Semi-private", "Group"], "area": "East Austin",
-     "bio": "Padel specialist who teaches wall play, the bandeja, and doubles positioning.",
-     "contact": "", "posted": None, "sample": True},
-    {"id": 4, "name": "Sofia Marin", "sports": ["Padel", "Tennis"], "rate": 90, "years": 10,
-     "levels": ["Advanced"], "groups": ["Adults"],
-     "formats": ["Private", "Semi-private"], "area": "North Austin",
-     "bio": "Tournament-level coaching focused on tactics, footwork, and match fitness.",
-     "contact": "", "posted": None, "sample": True},
     {"id": 5, "name": "Dana Reyes", "sports": ["Pickleball"], "rate": 40, "years": 4,
      "levels": ["Beginner"], "groups": ["Adults", "Seniors"],
      "formats": ["Group", "Clinics"], "area": "South Austin",
@@ -83,6 +63,93 @@ SAMPLE_COACHES = [
      "formats": ["Private", "Semi-private"], "area": "Round Rock",
      "bio": "Third-shot drops, resets, and doubles strategy for players ready to move up a level.",
      "contact": "", "posted": None, "sample": True},
+]
+
+# Real Austin coaches and academies, added by the RallyHub team. Kept in the code
+# (not coach_posts.json) so they're always there, even after the server restarts.
+BAJOIT = "https://bajoittennis.com/"
+FEATURED_COACHES = [
+    {"id": 101, "name": "Bajoit Tennis Academy", "type": "academy", "sports": ["Tennis"], "rate": None,
+     "rate_text": "Prices vary", "years": None,
+     "levels": ["Beginner", "Intermediate", "Advanced"], "groups": ["Kids", "Teens"],
+     "formats": ["Private", "Group"], "area": "North Austin",
+     "bio": "Tennis academy in North Austin for kids and teens under 18, led by coach Hunter Bajoit. "
+            "Offers private and group lessons; prices vary by program.",
+     "contact": "", "website": BAJOIT, "posted": None, "sample": False},
+    {"id": 102, "name": "Hunter Bajoit", "sports": ["Tennis"], "rate": 65, "years": 7,
+     "levels": ["Beginner", "Intermediate", "Advanced"], "groups": ["Kids", "Teens"],
+     "formats": ["Private", "Group"], "area": "North Austin",
+     "bio": "Founder, owner and head coach of Bajoit Tennis Academy, a program for players under 18. Coaches beginner through advanced players, "
+            "mainly kids and teens, and also helps collegiate athletes.",
+     "contact": "", "website": BAJOIT, "academy": "Bajoit Tennis Academy", "title": "Founder and head coach",
+     "posted": None, "sample": False},
+    {"id": 103, "name": "Jeremy Wilson", "sports": ["Tennis"], "rate": 65, "years": 6,
+     "levels": ["Beginner", "Intermediate", "Advanced"], "groups": ["Kids", "Teens"],
+     "formats": ["Private", "Group"], "area": "North Austin",
+     "bio": "Coach at Bajoit Tennis Academy who mainly works with kids and teens, in private and group lessons.",
+     "contact": "", "website": BAJOIT, "academy": "Bajoit Tennis Academy", "posted": None, "sample": False},
+    {"id": 104, "name": "Bernie Clemente", "sports": ["Tennis"], "rate": 50, "years": 5,
+     "levels": ["Beginner", "Intermediate", "Advanced"], "groups": ["Kids", "Teens", "Adults"],
+     "formats": ["Private", "Group"], "area": "Central Austin",
+     "bio": "RallyHub founder. Currently coaches mainly adults and has also taught kids and teens, beginner to advanced. "
+            "Private and group lessons in Central and North Austin.",
+     "contact": "(956) 290-6840", "website": None, "title": "RallyHub founder", "posted": None, "sample": False},
+    {"id": 105, "name": "Emiliano Salinas", "sports": ["Tennis"], "rate": 40, "years": 3,
+     "levels": ["Beginner"], "groups": ["Kids", "Teens"],
+     "formats": ["Private", "Group"], "area": "Central Austin",
+     "bio": "Patient coach for beginner kids and teens getting started with tennis in Central Austin.",
+     "contact": "", "website": None, "posted": None, "sample": False},
+]
+
+# Padel coaches listed publicly by Austin clubs (club coaching pages and their
+# Playtomic class listings, checked 2026-12-03). Clubs don't publish private
+# lesson rates, so these show the clinic prices the clubs list.
+P39, PCA, PSOC = "https://www.padel39.com/company/team", "https://padelclubaustin.com/coaching", "https://padelsociety.ai/"
+TPC, LEG = "https://playtomic.com/clubs/the-padel-collective", "https://playtomic.com/clubs/legacy-padel-pickleball-austin"
+
+
+def padel_coach(cid, name, club, area, website, rate_text, levels, bio, title=None, groups=None, formats=None):
+    return {"id": cid, "name": name, "sports": ["Padel"], "rate": None, "rate_text": rate_text, "years": None,
+            "levels": levels, "groups": groups or ["Adults"], "formats": formats or ["Group", "Clinics"],
+            "area": area, "bio": bio, "contact": "", "website": website, "club": club,
+            "title": title, "posted": None, "sample": False}
+
+
+FEATURED_COACHES += [
+    padel_coach(201, "Martin Stiegwardt", "Padel39 (East Austin)", "East Austin", "https://www.padel39.com/company/team/martin-stiegwardt",
+                "Ask the club", ["Beginner", "Intermediate", "Advanced"],
+                "Head Coach at Padel39 East Austin. From Ecuador, he played junior Grand Slam tennis (Wimbledon and French Open junior "
+                "events), played for Ecuador in the Davis Cup, and played and coached D1 college tennis. Many years of coaching tennis and padel.",
+                title="Head Coach", formats=["Private", "Group"]),
+    padel_coach(202, "Fernando Martínez Oviedo", "Padel39 (North Austin)", "North Austin", "https://playtomic.com/clubs/padel39",
+                "Clinics $40", ["Beginner", "Intermediate"],
+                "Padel39 North Austin coach running beginner-high and intermediate clinics (levels 1.5-3.5)."),
+    padel_coach(203, "Antonio Moschella", "Padel Club Austin", "South Austin", PCA, "Clinics $25-$40", ["Intermediate", "Advanced"],
+                "Padel Club Austin coach for intermediate and advanced clinics and leveling sessions.",
+                formats=["Private", "Group", "Clinics"]),
+    padel_coach(204, "Miguelangelo Moschella", "Padel Club Austin", "South Austin", PCA, "Clinics $35-$40", ["Intermediate"],
+                "Runs Padel Club Austin's kids academy (ages 6 to 9, two clinics a week) and intermediate play-with-coach sessions.",
+                groups=["Kids", "Adults"], formats=["Private", "Group", "Clinics"]),
+    padel_coach(205, "Facu Quintana", "Padel Club Austin", "South Austin", PCA, "Clinics $35-$40", ["Beginner", "Intermediate"],
+                "Padel Club Austin coach known for beginner clinics on Fridays and Saturdays, plus intermediate defense clinics.",
+                formats=["Private", "Group", "Clinics"]),
+    padel_coach(206, "Guillermo Montiel", "Padel Club Austin", "South Austin", PCA, "Free first-timer clinic", ["Beginner"],
+                "Leads Padel Club Austin's free 60-minute clinic for first-timers and beginner open play.",
+                formats=["Private", "Group", "Clinics"]),
+    padel_coach(207, "Alberto Villasmil", "Padel Club Austin", "South Austin", PCA, "Clinics $25-$40", ["Beginner", "Intermediate"],
+                "Padel Club Austin coach for beginner and intermediate courses and leveling sessions.",
+                formats=["Private", "Group", "Clinics"]),
+    padel_coach(208, "Paloma Cortina", "Padel Society ATX", "South Austin", PSOC, "Clinics $15-$40", ["Beginner", "Intermediate", "Advanced"],
+                "Padel Director at Padel Society: a top-10 touring pro and former national number 1. Runs clinics for every level, "
+                "including a free first-timer clinic, women's clinics and socials.", title="Padel Director"),
+    padel_coach(209, "Kris Bikkina", "Padel Society ATX", "South Austin", "https://playtomic.com/clubs/padel-society-atx",
+                "Clinics $40", ["Intermediate"], "Padel Society coach running intermediate clinics (levels 2.2-4)."),
+    padel_coach(210, "Stephan Lomeli", "The Padel Collective", "North Austin", TPC, "Group lessons $40-$45", ["Beginner"],
+                "The Padel Collective coach leading beginner group lessons (levels 0-3.0) and Shot of the Day sessions."),
+    padel_coach(211, "Archie Nikitin", "The Padel Collective", "North Austin", TPC, "Group lessons $45", ["Beginner"],
+                "The Padel Collective coach leading group lessons for new players (levels 0-1.5)."),
+    padel_coach(212, "Juan Ignacio Laz", "Legacy Padel & Pickleball", "East Austin", LEG, "Clinics $40", ["Beginner", "Intermediate", "Advanced"],
+                "Legacy Padel & Pickleball coach running 60-minute clinics from beginner-high to advanced intermediate (levels 1.0-5)."),
 ]
 
 COACH_FILE = Path(__file__).with_name("coach_posts.json")
@@ -335,9 +402,61 @@ def posted_deal(post):
     }
 
 
+# Real low-price sessions and offers that clubs list publicly (Playtomic and club
+# websites, checked 2026-12-03). "compare" is the club's usual price for a similar
+# session, used to show the saving.
+PT = "https://playtomic.com/clubs/"
+REAL_DEALS = [
+    # (date, hour, minutes, court id, sport, kind, title, price, compare, coach, url)
+    ("2026-12-03", 12, 60, 32, "Padel", "class", "Free clinic for first-timers", 0, 40, "Paloma Cortina", PT + "padel-society-atx"),
+    ("2026-12-03", 14, 60, 29, "Padel", "court", "Padel Tune-Up open play", 10, 27.5, None, PT + "padel-club-austin"),
+    ("2026-12-03", 15, 90, 31, "Padel", "court", "Happy Hour open play (rising players)", 25, 35, None, PT + "padel39-east-austin"),
+    ("2026-12-03", 16, 60, 32, "Padel", "class", "Leveling session", 15, 40, "Paloma Cortina", PT + "padel-society-atx"),
+    ("2026-12-03", 17, 60, 29, "Padel", "class", "Free clinic for first-timers", 0, 35, "Guillermo Montiel", PT + "padel-club-austin"),
+    ("2026-12-04", 11, 60, 29, "Padel", "court", "Padel Tune-Up open play", 10, 27.5, None, PT + "padel-club-austin"),
+    ("2026-12-04", 13, 60, 30, "Padel", "court", "Happy Hour open play (beginners)", 18, 35, None, PT + "padel39"),
+    ("2026-12-04", 14, 60, 30, "Padel", "court", "Happy Hour open play (intermediates)", 18, 35, None, PT + "padel39"),
+    ("2026-12-04", 16, 180, 34, "Padel", "court", "Friday open play, 3 hours", 5, 25, None, PT + "legacy-padel-pickleball-austin"),
+    ("2026-12-05", 14, 60, 29, "Padel", "court", "Padel Tune-Up open play", 10, 27.5, None, PT + "padel-club-austin"),
+    ("2026-12-05", 17, 270, 32, "Padel", "court", "Saturday Happy Hour open play", 5, 25, None, PT + "padel-society-atx"),
+    ("2026-12-06", 9, 120, 34, "Padel", "court", "Sunday Up & Down open play", 18, 25, None, PT + "legacy-padel-pickleball-austin"),
+]
+# Ongoing offers with no set time slot
+CLUB_OFFERS = [
+    {"club": "Padel39 (North and East Austin)", "court_id": 30, "sport": "Padel", "title": "Player Pass",
+     "price": 39, "value": 80, "detail": "One 90-minute clinic with a Padel39 pro plus a leveling session, booked on dates you choose.",
+     "ends": None, "url": PT + "padel39"},
+    {"club": "Padel39 (North and East Austin)", "court_id": 31, "sport": "Padel", "title": "Holiday Pass",
+     "price": 60, "value": None, "detail": "$60 in club credit, unlimited off-peak padel (weekdays 7 AM-4:30 PM) and 10% off the bar "
+     "for any 7 days. Not for current members.", "ends": "Dec 31, 2026", "url": PT + "padel39-east-austin"},
+    {"club": "The Picklr Austin West", "court_id": 28, "sport": "Pickleball", "title": "Free Pickleball 101 class",
+     "price": 0, "value": None, "detail": "Intro class that gets you on the court fast. No experience or equipment needed.",
+     "ends": None, "url": "https://thepicklr.com/location/austin-west/"},
+    {"club": "Padel Club Austin", "court_id": 29, "sport": "Padel", "title": "Free first-timer clinic",
+     "price": 0, "value": 35, "detail": "60 minutes with coach Guillermo Montiel for people new to padel. Check Playtomic for the next date.",
+     "ends": None, "url": PT + "padel-club-austin"},
+]
+
+
+def real_deal(row):
+    day, hour, minutes, court_id, sport, kind, title, price, compare, coach, url = row
+    court = find_court(court_id)
+    deal_id = "r{}-{}-{}".format(court_id, day, hour)
+    return {
+        "id": deal_id, "date": day, "hour": hour, "time": hour_label(hour), "kind": kind, "sport": sport,
+        "title": title, "minutes": minutes, "court_id": court_id, "venue": court["name"], "area": court["area"],
+        "address": court["address"], "lat": court.get("lat"), "lng": court.get("lng"),
+        "regular": compare, "price": price, "discount": round((1 - price / compare) * 100),
+        "spots": 8, "spots_left": 8, "coach": {"id": None, "name": coach} if coach else None,
+        "sample_price": False, "setting": court.get("setting"), "sample": False, "real": True,
+        "posted_by": court["name"], "contact": url, "post_id": None,
+    }
+
+
 def build_deals(day):
     """All deals for one day: ones clubs posted, plus the generated demo deals."""
     deals = [d for d in (posted_deal(p) for p in DEAL_POSTS if p["date"] == day.isoformat()) if d]
+    deals += [real_deal(r) for r in REAL_DEALS if r[0] == day.isoformat()]
     weekend = day.weekday() >= 5
 
     # Court-time deals at paid clubs. City tennis courts are only a few dollars,
@@ -360,7 +479,7 @@ def build_deals(day):
                 regular, discount, rng.randint(1, 3), 90, sample_price=sample))
 
     # Class and clinic deals from coaches who teach groups.
-    for coach in all_coaches():
+    for coach in SAMPLE_COACHES:   # only made-up profiles, never real coaches
         group_formats = [f for f in coach["formats"] if f in CLASS_SHARE]
         if not group_formats:
             continue
@@ -433,8 +552,9 @@ def search_deals(args):
         results.sort(key=lambda d: (d["date"], d["hour"], -d["discount"]))
     else:
         results.sort(key=lambda d: (-d["discount"], d["price"]))
+    results.sort(key=lambda d: d["sample"])   # real and club-posted deals first, examples after
     shown = "week" if whole_week else selected.isoformat()
-    return {"date": shown, "days": [x.isoformat() for x in days], "deals": results}
+    return {"date": shown, "days": [x.isoformat() for x in days], "deals": results, "offers": CLUB_OFFERS}
 
 
 def find_deal(deal_id):
@@ -452,7 +572,7 @@ def public_coach(coach):
 
 def all_coaches():
     newest_posts = sorted(COACH_POSTS, key=lambda c: c["id"], reverse=True)
-    return [public_coach(c) for c in newest_posts] + SAMPLE_COACHES
+    return FEATURED_COACHES + [public_coach(c) for c in newest_posts] + SAMPLE_COACHES
 
 
 def search_coaches(args):
@@ -471,19 +591,20 @@ def search_coaches(args):
             continue
         if group != "All" and group not in coach["groups"]:
             continue
-        if max_rate is not None and coach["rate"] > max_rate:
+        if max_rate is not None and (coach["rate"] is None or coach["rate"] > max_rate):
             continue
         searchable = (coach["name"] + " " + coach["area"] + " " + coach["bio"]).lower()
         if text and text not in searchable:
             continue
         results.append(coach)
 
+    # Listings without a set rate or experience (like an academy) go last in those sorts
     if sort == "rate_low":
-        results.sort(key=lambda c: c["rate"])
+        results.sort(key=lambda c: (c["rate"] is None, c["rate"] or 0))
     elif sort == "rate_high":
-        results.sort(key=lambda c: c["rate"], reverse=True)
+        results.sort(key=lambda c: (c["rate"] is None, -(c["rate"] or 0)))
     elif sort == "experience":
-        results.sort(key=lambda c: c["years"], reverse=True)
+        results.sort(key=lambda c: (c["years"] is None, -(c["years"] or 0)))
     # "newest" keeps the default order: posted listings first, newest on top
 
     return results
@@ -606,7 +727,7 @@ def api_post_coach():
     if errors:
         return jsonify({"errors": errors}), 400
 
-    existing_ids = [c["id"] for c in SAMPLE_COACHES + COACH_POSTS]
+    existing_ids = [c["id"] for c in FEATURED_COACHES + SAMPLE_COACHES + COACH_POSTS]
     token = secrets.token_urlsafe(16)
     coach = {
         "id": max(existing_ids) + 1, "name": name, "sports": sports, "rate": rate,
@@ -933,13 +1054,22 @@ def assistant_live_context(location):
             d["id"], date.fromisoformat(d["date"]).strftime("%a %b %d"), d["time"], d["sport"],
             "court time" if d["kind"] == "court" else "class", d["title"], d["venue"], d["court_id"],
             d["price"], usd(d["regular"]).lstrip("$"), d["discount"], d["spots_left"],
-            "sample" if d["sample"] else "posted by " + d["posted_by"]))
+            "sample (made-up example)" if d["sample"] else ("real club listing" if d.get("real") else "posted by " + d["posted_by"])))
+    out.append("\n## Ongoing club offers (real)")
+    for o in CLUB_OFFERS:
+        out.append("{} | {} | {} | {}{} | {}".format(o["club"], o["title"], "free" if o["price"] == 0 else "$" + str(o["price"]),
+                   o["detail"], " Ends " + o["ends"] + "." if o["ends"] else "", o["url"]))
 
-    out.append("\n## Coaches (sample profiles are made up for the demo)")
+    out.append("\n## Coaches (real coaches unless marked sample; sample profiles are made-up examples, not real people)")
     for c in all_coaches():
-        out.append("{} | {} | ${}/hr | {} yrs | levels: {} | teaches: {} | formats: {} | {} | {}".format(
-            c["name"], ", ".join(c["sports"]), c["rate"], c["years"], ", ".join(c["levels"]),
-            ", ".join(c["groups"]), ", ".join(c["formats"]), c["area"], "sample profile" if c.get("sample") else "real listing"))
+        out.append("{} | {} | {} | {} | levels: {} | teaches: {} | formats: {} | {} | {}{}{}".format(
+            c["name"] + (" (academy)" if c.get("type") == "academy" else "") + (" - " + c["title"] if c.get("title") else ""),
+            ", ".join(c["sports"]), c.get("rate_text") or "${}/hr".format(c["rate"]),
+            "{} yrs".format(c["years"]) if c["years"] is not None else "experience not listed",
+            ", ".join(c["levels"]), ", ".join(c["groups"]), ", ".join(c["formats"]), c["area"],
+            "sample profile (made up)" if c.get("sample") else "real coach",
+            " | works at " + (c.get("academy") or c.get("club")) if (c.get("academy") or c.get("club")) else "",
+            " | website " + c["website"] if c.get("website") else "") + " | " + c["bio"])
 
     w = WEATHER_CACHE.get("data")
     if w:
