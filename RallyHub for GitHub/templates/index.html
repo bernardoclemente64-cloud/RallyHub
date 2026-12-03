@@ -1,0 +1,2732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RallyHub | Courts and Coaches in Austin</title>
+    <meta name="description" content="Find tennis, padel and pickleball courts in Austin, compare prices, see free public courts, and find a coach.">
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap">
+    <script>
+        // Appearance: "fresh" (light), "night" (dark) or "auto" (follow the device).
+        (function () {
+            var choice = localStorage.getItem("rallyhub-theme") || "auto";
+            var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+            document.documentElement.dataset.theme = choice === "auto" ? (dark ? "night" : "fresh") : choice;
+        })();
+    </script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        /* =====================================================================
+           THEMES
+           "fresh" = Fresh pro (light), "night" = Night court (dark).
+           The <html data-theme> attribute picks one; Auto follows the device.
+           ===================================================================== */
+        :root, [data-theme="fresh"] {
+            color-scheme: light;
+            --bg: #f3f8f2;
+            --bg-glow: radial-gradient(1200px 500px at 85% -10%, #c6f43233, transparent 60%);
+            --card: #ffffff;
+            --card-2: #f6faf5;
+            --ink: #12291d;
+            --muted: #5f7267;
+            --line: #dce8de;
+            --primary: #0e5a3a;
+            --primary-hover: #0a4730;
+            --on-primary: #ffffff;
+            --pop: #c6f432;
+            --on-pop: #12291d;
+            --pop-text: #0e5a3a;
+            --header-bg: linear-gradient(120deg, #0b4a30 0%, #0e5a3a 45%, #1c7a50 100%);
+            --header-ink: #ffffff;
+            --header-muted: #d6eadd;
+            --court-line: #ffffff26;
+            --pill-bg: #edf3ee;
+            --pill-hover: #e0ebe2;
+            --input-bg: #ffffff;
+            --input-line: #cfdcd2;
+            --tennis: #a88600;
+            --padel: #1f6fd1;
+            --pickleball: #d24e14;
+            --on-sport: #ffffff;
+            --booked: #8f9a93;
+            --free-bg: #ffffff;
+            --free-ink: #0e5a3a;
+            --ok-bg: #e4f4ea; --ok-line: #b9dcc8; --ok-ink: #0a4730;
+            --warn-bg: #fff6dd; --warn-line: #f1deaa; --warn-ink: #6b5413;
+            --err-bg: #fdeaea; --err-line: #f1bcbc; --err-ink: #8a1f1f;
+            --danger: #b42318;
+            --heart: #d6336c;
+            --overlay: #0b1a1288;
+            --shadow: 0 4px 16px #0e2a1a12;
+            --shadow-hover: 0 14px 30px #0e2a1a22;
+            --soft: #eef5ef;
+        }
+        [data-theme="night"] {
+            color-scheme: dark;
+            --bg: #061024;
+            --bg-glow: radial-gradient(1000px 520px at 85% -10%, #d7ff3a1f, transparent 60%),
+                       radial-gradient(900px 600px at -10% 30%, #2f7fe61a, transparent 60%);
+            --card: #0d1d3b;
+            --card-2: #12284f;
+            --ink: #eaf0ff;
+            --muted: #8fa3c7;
+            --line: #213862;
+            --primary: #d7ff3a;
+            --primary-hover: #c4ef1c;
+            --on-primary: #0b1b3a;
+            --pop: #d7ff3a;
+            --on-pop: #0b1b3a;
+            --pop-text: #d7ff3a;
+            --header-bg: linear-gradient(120deg, #050d1f 0%, #0b1b3a 50%, #13306a 100%);
+            --header-ink: #ffffff;
+            --header-muted: #a9b9da;
+            --court-line: #d7ff3a2e;
+            --pill-bg: #132a52;
+            --pill-hover: #1a3666;
+            --input-bg: #0a1830;
+            --input-line: #27406c;
+            --tennis: #e8c547;
+            --padel: #4c9bff;
+            --pickleball: #ff7a3d;
+            --on-sport: #0b1b3a;
+            --booked: #56658a;
+            --free-bg: #0b1b3a;
+            --free-ink: #d7ff3a;
+            --ok-bg: #12331f; --ok-line: #2a6b41; --ok-ink: #b8f5c9;
+            --warn-bg: #3a2f0e; --warn-line: #6b5513; --warn-ink: #ffe39a;
+            --err-bg: #3a1214; --err-line: #7a2a2e; --err-ink: #ffc2c2;
+            --danger: #ff5a4e;
+            --heart: #ff5c93;
+            --overlay: #01060fcc;
+            --shadow: 0 4px 18px #00000055;
+            --shadow-hover: 0 16px 36px #000000aa, 0 0 0 1px #d7ff3a33;
+            --soft: #10244a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+            background: var(--bg-glow), var(--bg);
+            background-attachment: fixed;
+            margin: 0;
+            color: var(--ink);
+            transition: background-color .35s, color .35s;
+        }
+        h1, h2, h3, .brand-name, .price { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; }
+
+        /* ---------- Header / hero ---------- */
+        header {
+            position: relative; overflow: hidden;
+            background: var(--header-bg);
+            color: var(--header-ink);
+            padding: 18px 20px 0;
+        }
+        .court-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+        .court-art * { stroke: var(--court-line); }
+        .topbar {
+            position: relative; max-width: 1200px; margin: 0 auto;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+        .brand img { height: 46px; width: auto; filter: drop-shadow(0 4px 10px #0006); }
+        .brand-name { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+        .brand-name span { color: var(--pop); }
+
+        /* Apple-style appearance switch */
+        .theme-switch {
+            display: inline-flex; padding: 4px; gap: 2px; border-radius: 999px;
+            background: #ffffff1f; border: 1px solid #ffffff2e; backdrop-filter: blur(8px);
+        }
+        .theme-switch button {
+            background: transparent; color: var(--header-muted); border: none;
+            padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+            transition: background .2s, color .2s;
+        }
+        .theme-switch button:hover { background: #ffffff1a; color: #fff; }
+        .theme-switch button[aria-pressed="true"] { background: var(--pop); color: var(--on-pop); box-shadow: 0 2px 8px #0004; }
+        .theme-switch svg { width: 15px; height: 15px; }
+
+        .hero { position: relative; max-width: 1200px; margin: 0 auto; padding: 34px 0 26px; text-align: center; }
+        .hero h1 {
+            margin: 0 0 10px; font-size: clamp(32px, 5vw, 54px); line-height: 1.05; letter-spacing: -1.5px; font-weight: 800;
+        }
+        .hero h1 .hl {
+            color: var(--pop);
+            background: linear-gradient(transparent 62%, #ffffff1f 62%);
+        }
+        .hero p { margin: 0 auto; max-width: 560px; color: var(--header-muted); font-size: 17px; }
+        .hero-stats { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+        .hero-stats span {
+            background: #ffffff14; border: 1px solid #ffffff26; color: var(--header-ink);
+            padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+        }
+        .hero-stats i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+
+        .bounce-ball {
+            position: absolute; width: 26px; height: 26px; right: 9%; top: 120px;
+            animation: bounce 1.6s cubic-bezier(.3,0,.7,1) infinite alternate;
+            filter: drop-shadow(0 8px 6px #0005);
+        }
+        .bounce-ball.b2 { left: 8%; right: auto; top: 70px; width: 20px; height: 20px; animation-duration: 1.9s; animation-delay: -.6s; }
+        @keyframes bounce { from { transform: translateY(0) rotate(0); } to { transform: translateY(46px) rotate(160deg); } }
+
+        .tabs { position: relative; display: flex; justify-content: center; gap: 8px; }
+        .tab {
+            background: transparent; color: var(--header-muted); border: none;
+            padding: 13px 28px; font-size: 16px; font-weight: 700;
+            border-radius: 14px 14px 0 0; cursor: pointer; transition: background .2s, color .2s;
+        }
+        .tab:hover { background: #ffffff1a; color: #fff; }
+        .tab.active { background: var(--bg); color: var(--pop-text); }
+
+        main { max-width: 1200px; margin: 0 auto; padding: 24px 20px 60px; }
+
+        .panel {
+            background: var(--card); border-radius: 18px; padding: 20px;
+            box-shadow: var(--shadow); margin-bottom: 18px; border: 1px solid var(--line);
+        }
+
+        /* Pill buttons (sport, cost) */
+        .pill-row { display: flex; flex-wrap: wrap; gap: 18px 28px; margin-bottom: 16px; }
+        .pill-group { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+        .pill-group > span { font-weight: 700; }
+        .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+        .pill {
+            background: var(--pill-bg); color: var(--ink); border: 2px solid transparent;
+            padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer;
+            transition: transform .15s, background .15s;
+        }
+        .pill:hover { background: var(--pill-hover); transform: translateY(-1px); }
+        .pill.active { background: var(--primary); color: var(--on-primary); box-shadow: 0 4px 12px #0003; }
+        .pill[data-value="Tennis"].active { background: var(--tennis); color: var(--on-sport); }
+        .pill[data-value="Padel"].active { background: var(--padel); color: var(--on-sport); }
+        .pill[data-value="Pickleball"].active { background: var(--pickleball); color: var(--on-sport); }
+        .pill .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+
+        .filters {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px; align-items: end;
+        }
+        .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+        .field label, .field > span { font-weight: 700; }
+        select, input[type=text], input[type=number], input[type=date], input[type=email], textarea {
+            padding: 10px 12px; border: 1px solid var(--input-line); border-radius: 10px;
+            font-size: 15px; width: 100%; background: var(--input-bg); color: var(--ink); font-family: inherit;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 30%, transparent); }
+        textarea { resize: vertical; }
+        input[type=range] { width: 100%; accent-color: var(--primary); }
+        .range-value { font-weight: 800; color: var(--pop-text); }
+        .hint { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
+        .filter-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+        .toggle { display: flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
+        input[type=checkbox] { accent-color: var(--primary); width: 16px; height: 16px; }
+
+        .when-box {
+            margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--soft);
+            border: 1px dashed var(--input-line);
+        }
+        .when-box h3 { margin: 0 0 10px; font-size: 15px; }
+
+        .layout {
+            display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+            gap: 20px; align-items: start;
+        }
+        #map-wrap { position: sticky; top: 16px; }
+        #map { height: 600px; border-radius: 18px; box-shadow: var(--shadow); border: 1px solid var(--line); }
+
+        /* Price pins on the map */
+        .pin-wrap { background: none; border: none; }
+        .pin {
+            position: absolute; transform: translate(-50%, -100%);
+            white-space: nowrap; padding: 4px 9px; border-radius: 8px;
+            font-size: 13px; font-weight: 800; color: var(--on-sport);
+            box-shadow: 0 2px 6px #00000040; border: 2px solid var(--card);
+            transition: transform .12s; cursor: pointer;
+        }
+        .pin::after {
+            content: ""; position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+            border: 6px solid transparent; border-top-color: inherit;
+        }
+        .pin.s-Tennis { background: var(--tennis); }
+        .pin.s-Padel { background: var(--padel); }
+        .pin.s-Pickleball { background: var(--pickleball); }
+        .pin.free { background: var(--free-bg); color: var(--free-ink); border-color: var(--free-ink); }
+        .pin.booked { background: var(--booked); color: #fff; border-color: var(--card); opacity: .8; }
+        .pin.big { transform: translate(-50%, -100%) scale(1.25); z-index: 10; }
+
+        .legend {
+            background: var(--card); color: var(--ink); padding: 10px 12px; border-radius: 12px; font-size: 12px;
+            box-shadow: 0 2px 8px #00000030; line-height: 1.9; border: 1px solid var(--line);
+        }
+        .legend .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+        .legend .sw.t { background: var(--tennis); }
+        .legend .sw.p { background: var(--padel); }
+        .legend .sw.k { background: var(--pickleball); }
+        .legend .sw.f { background: var(--free-bg); border: 2px solid var(--free-ink); }
+        .legend .sw.b { background: var(--booked); }
+        .leaflet-container { background: var(--card-2); }
+        [data-theme="night"] .street-tiles { filter: invert(1) hue-rotate(195deg) brightness(.9) contrast(.9) saturate(.55); }
+        [data-theme="night"] .leaflet-control-zoom a,
+        [data-theme="night"] .leaflet-control-attribution { background: var(--card); color: var(--ink); border-color: var(--line); }
+        [data-theme="night"] .leaflet-control-attribution a { color: var(--pop); }
+        .leaflet-control-layers { background: var(--card); color: var(--ink); border: 1px solid var(--line) !important; border-radius: 12px !important; font-size: 13px; font-weight: 600; }
+        .leaflet-control-layers-expanded { padding: 8px 12px; }
+        .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--card); color: var(--ink); }
+        .leaflet-popup-content a { color: var(--pop-text); font-weight: 700; }
+        .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+        .leaflet-control-layers label { margin: 3px 0; }
+        .leaflet-control-layers input { accent-color: var(--primary); }
+
+        .results-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+        .results-head h2 { margin: 0; font-size: 22px; }
+        .note { color: var(--muted); font-size: 13px; }
+
+        .court-card, .coach-card {
+            position: relative; overflow: hidden;
+            background: var(--card); border-radius: 18px; padding: 16px 18px 16px 22px; margin-bottom: 12px;
+            box-shadow: var(--shadow); display: flex; justify-content: space-between; gap: 16px;
+            border: 1px solid var(--line); transition: transform .18s, box-shadow .18s, border-color .18s;
+            animation: rise .35s ease both;
+        }
+        .court-card::before, .coach-card::before {
+            content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+            background: linear-gradient(var(--tennis), var(--padel), var(--pickleball));
+        }
+        .court-card:hover, .coach-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+        .court-card.active { border-color: var(--pop-text); box-shadow: var(--shadow-hover); }
+        .court-card h3, .coach-card h3 { margin: 0 0 6px; font-size: 18px; }
+        .meta { color: var(--muted); font-size: 14px; margin: 0 0 10px; line-height: 1.8; }
+        @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+        .chip {
+            display: inline-block; font-size: 12px; font-weight: 800; color: var(--on-sport);
+            padding: 3px 10px; border-radius: 999px; margin: 0 6px 4px 0;
+        }
+        .chip.Tennis { background: var(--tennis); }
+        .chip.Padel { background: var(--padel); }
+        .chip.Pickleball { background: var(--pickleball); }
+        .chip.light { background: var(--pill-bg); color: var(--ink); }
+        .chip.free { background: var(--free-bg); color: var(--free-ink); border: 2px solid var(--free-ink); padding: 1px 8px; }
+        .chip.cheapest { background: var(--pop); color: var(--on-pop); }
+        .chip.open { background: var(--ok-bg); color: var(--ok-ink); }
+        .chip.booked { background: var(--pill-bg); color: var(--muted); }
+        .chip.first { background: var(--warn-bg); color: var(--warn-ink); }
+        .chip.new { background: var(--heart); color: #fff; }
+        .chip.sample { background: var(--pill-bg); color: var(--muted); }
+
+        .price-col { text-align: right; min-width: 120px; }
+        .price { color: var(--pop-text); font-size: 28px; font-weight: 800; line-height: 1; }
+        .price small { font-size: 13px; font-weight: 600; color: var(--muted); }
+        .sub-price { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+        .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .actions label { font-size: 14px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+        button, .btn {
+            background: var(--primary); color: var(--on-primary); border: none; padding: 9px 15px;
+            border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 700; text-decoration: none; display: inline-block;
+            font-family: inherit; transition: background .15s, transform .15s, box-shadow .15s;
+        }
+        button:hover, .btn:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 14px #0003; }
+        button:active, .btn:active { transform: translateY(0); }
+        button:disabled { background: var(--pill-bg); color: var(--muted); cursor: not-allowed; transform: none; box-shadow: none; }
+        button.ghost, .btn.ghost { background: var(--pill-bg); color: var(--ink); }
+        button.ghost:hover, .btn.ghost:hover { background: var(--pill-hover); }
+        button.danger { background: var(--danger); color: #fff; }
+        button.danger:hover { background: var(--danger); filter: brightness(.9); }
+        .heart { background: transparent; color: var(--muted); font-size: 22px; padding: 0 4px; line-height: 1; }
+        .heart:hover { background: transparent; color: var(--heart); box-shadow: none; transform: scale(1.15); }
+        .heart.on { color: var(--heart); }
+
+        #compare-panel { display: none; }
+        #compare-panel h2 { margin-top: 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 10px; border-bottom: 1px solid var(--line); text-align: left; }
+        th:first-child { color: var(--muted); font-weight: 600; width: 28%; }
+        .best { color: var(--pop-text); font-weight: 800; }
+
+        .empty { text-align: center; color: var(--muted); }
+        .hidden { display: none !important; }
+
+        /* Coach marketplace */
+        .market-head {
+            display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+            background: var(--header-bg); color: var(--header-ink); border: none;
+        }
+        .market-head h2 { margin: 0 0 4px; font-size: 24px; }
+        .market-head p { margin: 0; color: var(--header-muted); }
+        .market-head .big-btn { background: var(--pop); color: var(--on-pop); }
+        .big-btn { padding: 12px 20px; font-size: 15px; font-weight: 800; }
+
+        .coach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+        .coach-card { margin: 0; flex-direction: column; gap: 10px; cursor: pointer; }
+        .coach-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+        .avatar {
+            width: 48px; height: 48px; border-radius: 50%; background: var(--primary); color: var(--on-primary);
+            display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;
+            box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--pop);
+        }
+        .coach-name { display: flex; gap: 12px; align-items: center; }
+        .coach-name h3 { margin: 0 0 2px; }
+        .bio {
+            font-size: 14px; margin: 0; line-height: 1.45;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 13px; }
+        .facts dt { color: var(--muted); }
+        .facts dd { margin: 0; font-weight: 600; }
+        .posted { font-size: 12px; color: var(--muted); }
+
+        /* Modal */
+        #overlay {
+            position: fixed; inset: 0; background: var(--overlay); display: none; backdrop-filter: blur(4px);
+            align-items: center; justify-content: center; padding: 16px; z-index: 2700;
+        }
+        #overlay.open { display: flex; }
+        #modal {
+            background: var(--card); color: var(--ink); border-radius: 20px; width: 100%; max-width: 620px;
+            max-height: 92vh; overflow-y: auto; padding: 24px; position: relative;
+            border: 1px solid var(--line); box-shadow: 0 30px 80px #0007; animation: rise .25s ease both;
+        }
+        #modal.wide { max-width: 980px; }
+        #modal h2 { margin: 0 0 6px; padding-right: 30px; }
+        #modal-close {
+            position: absolute; top: 12px; right: 14px; background: transparent;
+            color: var(--muted); font-size: 26px; padding: 0 8px; line-height: 1;
+        }
+        #modal-close:hover { background: var(--pill-bg); box-shadow: none; }
+        .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin: 12px 0; }
+        .slot {
+            padding: 10px 6px; border-radius: 10px; border: 1px solid var(--pop-text); background: transparent;
+            color: var(--pop-text); font-weight: 700; font-size: 13px; text-align: center;
+        }
+        .slot:hover { background: var(--soft); }
+        .slot.selected { background: var(--primary); color: var(--on-primary); }
+        .slot.booked {
+            background: var(--pill-bg); color: var(--muted); border-color: var(--line);
+            text-decoration: line-through; cursor: not-allowed; transform: none; box-shadow: none;
+        }
+        .demo-banner {
+            background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink);
+            padding: 8px 12px; border-radius: 10px; font-size: 13px; margin: 10px 0;
+        }
+        .free-banner {
+            background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok-ink);
+            padding: 12px; border-radius: 10px; margin: 10px 0;
+        }
+        .form-row { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; font-size: 14px; }
+        .form-row > label, .form-row > span { font-weight: 700; }
+        .checks { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+        .checks label { font-weight: 400; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+        .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+        .counter { font-size: 12px; color: var(--muted); text-align: right; }
+        .success { background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok-ink); padding: 12px; border-radius: 10px; margin-top: 12px; }
+        .error { background: var(--err-bg); border: 1px solid var(--err-line); color: var(--err-ink); padding: 12px; border-radius: 10px; margin-top: 12px; }
+        .error ul { margin: 0; padding-left: 18px; }
+
+        .post-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; }
+        .preview-col > h3 { margin: 12px 0 8px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+        .preview-col .coach-card { cursor: default; position: sticky; top: 0; border-color: var(--line); }
+
+        #toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+            background: var(--pop); color: var(--on-pop); font-weight: 700; padding: 12px 20px; border-radius: 12px;
+            box-shadow: 0 10px 30px #0005;
+            opacity: 0; pointer-events: none; transition: all .25s; z-index: 3000; max-width: 90vw; text-align: center;
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* Tabs extras */
+        .tab .tab-badge {
+            display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+            font-size: 11px; font-weight: 800; background: var(--pop); color: var(--on-pop); vertical-align: 2px;
+        }
+        .tab .tab-badge.hot { background: #ff5a2a; color: #fff; }
+
+        /* Location bar */
+        .loc-bar {
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+            padding: 12px 14px; margin-bottom: 18px;
+        }
+        .loc-bar .loc-icon {
+            width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+            display: grid; place-items: center; background: var(--pop); color: var(--on-pop);
+        }
+        .loc-bar .loc-icon svg { width: 18px; height: 18px; }
+        .loc-bar form { display: flex; gap: 8px; flex: 1 1 360px; min-width: 0; }
+        .loc-bar input { flex: 1; min-width: 0; }
+        .loc-status { font-size: 14px; color: var(--muted); }
+        .loc-status strong { color: var(--ink); }
+        .chip.dist { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+        .me-pin-wrap { background: none; border: none; }
+        .me-pin {
+            width: 18px; height: 18px; border-radius: 50%; background: var(--pop);
+            border: 3px solid var(--on-pop); box-shadow: 0 0 0 6px color-mix(in srgb, var(--pop) 35%, transparent);
+            animation: ping 1.8s ease-out infinite;
+        }
+        @keyframes ping {
+            0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pop) 70%, transparent); }
+            100% { box-shadow: 0 0 0 16px transparent; }
+        }
+
+        /* Favorites */
+        .fav-hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .fav-hero h2 { margin: 0 0 4px; font-size: 24px; }
+        .fav-hero p { margin: 0; color: var(--muted); }
+        .fav-empty { text-align: center; padding: 40px 20px; }
+        .fav-empty .big-heart { font-size: 46px; color: var(--heart); line-height: 1; }
+        .section-title { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 12px; }
+        .section-title h2 { margin: 0; font-size: 22px; }
+
+        /* Deals */
+        .deals-hero {
+            position: relative; overflow: hidden;
+            background: linear-gradient(120deg, #0b1b3a 0%, #13306a 55%, #1f6fd1 100%);
+            color: #fff; border: none; display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; align-items: center;
+        }
+        [data-theme="fresh"] .deals-hero { background: linear-gradient(120deg, #0b4a30 0%, #0e5a3a 50%, #1f6fd1 130%); }
+        .deals-hero h2 { margin: 0 0 6px; font-size: 26px; }
+        .deals-hero p { margin: 0; color: #d4def5; max-width: 560px; }
+        .deals-hero .kicker {
+            display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase;
+            background: #ff5a2a; color: #fff; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px;
+        }
+        .spotlight {
+            background: #ffffff14; border: 1px solid #ffffff2e; border-radius: 16px; padding: 14px 16px; min-width: 240px;
+        }
+        .spotlight .label { font-size: 12px; color: #c9d5f0; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+        .spotlight .big { font-family: "Space Grotesk", sans-serif; font-size: 34px; font-weight: 800; color: var(--pop); line-height: 1.1; }
+        .spotlight .where { font-size: 13px; color: #e6ecfb; }
+        .date-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+        .date-btn {
+            flex: 0 0 auto; min-width: 74px; padding: 8px 10px; border-radius: 14px; text-align: center;
+            background: var(--pill-bg); color: var(--ink); border: 2px solid transparent; line-height: 1.2;
+        }
+        .date-btn small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+        .date-btn b { font-size: 18px; }
+        .date-btn:hover { background: var(--pill-hover); }
+        .date-btn.active { background: var(--primary); color: var(--on-primary); }
+        .date-btn.active small { color: var(--on-primary); opacity: .8; }
+        .deal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+        .deal-card {
+            position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+            padding: 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+            transition: transform .18s, box-shadow .18s; animation: rise .35s ease both;
+        }
+        .deal-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+        .deal-card.hot { border-color: #ff5a2a88; }
+        .deal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+        .deal-time { font-family: "Space Grotesk", sans-serif; font-size: 26px; font-weight: 800; line-height: 1; }
+        .deal-time small { display: block; font-family: "Inter", sans-serif; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+        .off-badge {
+            background: var(--pop); color: var(--on-pop); font-weight: 900; font-size: 15px;
+            padding: 6px 10px; border-radius: 12px; text-align: center; line-height: 1;
+        }
+        .deal-card.hot .off-badge { background: #ff5a2a; color: #fff; }
+        .deal-title { margin: 0; font-size: 17px; }
+        .deal-meta { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0; }
+        .deal-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: auto; }
+        .deal-price { font-family: "Space Grotesk", sans-serif; font-size: 30px; font-weight: 800; color: var(--pop-text); line-height: 1; }
+        .deal-price s { font-size: 15px; color: var(--muted); font-weight: 600; margin-left: 6px; }
+        .deal-price small { display: block; font-family: "Inter", sans-serif; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+        .chip.flash { background: #ff5a2a; color: #fff; }
+        .chip.hotchip { background: #ffe1d6; color: #9a2a06; }
+        [data-theme="night"] .chip.hotchip { background: #4a1a0c; color: #ffb59a; }
+        .chip.spots { background: var(--warn-bg); color: var(--warn-ink); }
+        .chip.kind { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+        .deal-heart { position: absolute; right: 12px; bottom: 58px; }
+        .claim-total { font-size: 18px; margin: 10px 0; }
+        .claim-total strong { color: var(--pop-text); font-size: 24px; }
+
+        /* Weather */
+        .chip.wx { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+        .chip.wx.bad { background: var(--err-bg); color: var(--err-ink); border-color: var(--err-line); }
+        .chip.wx.good { background: var(--ok-bg); color: var(--ok-ink); border-color: var(--ok-line); }
+        .wx-line { margin: 10px 0 0; font-size: 14px; font-weight: 600; }
+        .wx-line .bad { color: var(--err-ink); }
+        .top-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .wx-now, .alert-btn {
+            display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+            background: #ffffff1f; border: 1px solid #ffffff2e; color: var(--header-ink); font-size: 13px; font-weight: 700;
+        }
+        .alert-btn { cursor: pointer; }
+        .alert-btn:hover { background: #ffffff33; transform: none; box-shadow: none; }
+        .alert-btn svg { width: 15px; height: 15px; }
+        .alert-btn .tab-badge { margin-left: 2px; vertical-align: 0; }
+        .alert-btn.ring svg { animation: ring 1s ease 2; transform-origin: 50% 0; }
+        @keyframes ring { 0%,100% { transform: rotate(0); } 25% { transform: rotate(18deg); } 75% { transform: rotate(-18deg); } }
+
+        /* Posted deals and alerts */
+        .chip.posted { background: var(--pop); color: var(--on-pop); }
+        .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+        .hero-actions .btn-pop { background: var(--pop); color: var(--on-pop); }
+        .hero-actions .btn-glass { background: #ffffff1f; color: #fff; border: 1px solid #ffffff40; }
+        .hero-actions .btn-glass:hover { background: #ffffff33; }
+        .alert-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+        .alert-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); font-size: 14px;
+        }
+        .alert-row .count { color: var(--pop-text); font-weight: 800; white-space: nowrap; }
+        .match-new { outline: 2px solid var(--pop); outline-offset: 2px; }
+        .pct-preview { font-weight: 800; color: var(--pop-text); }
+
+        /* Real pricing */
+        .chip.peak { background: var(--err-bg); color: var(--err-ink); }
+        .chip.offpeak { background: var(--ok-bg); color: var(--ok-ink); }
+        .price .from { font-size: 13px; font-weight: 700; color: var(--muted); margin-right: 3px; }
+        .price-src { font-size: 11px; color: var(--muted); margin-top: 6px; }
+        .price-table { width: 100%; font-size: 14px; margin: 6px 0 10px; }
+        .price-table td { padding: 6px 8px; }
+        .slot small { display: block; font-size: 11px; font-weight: 600; opacity: .8; }
+
+        /* AI assistant */
+        #ai-fab {
+            position: fixed; right: 22px; bottom: 22px; z-index: 2500;
+            display: flex; align-items: center; gap: 10px; padding: 10px 18px 10px 10px; border-radius: 999px;
+            background: var(--pop); color: var(--on-pop); font-weight: 800; font-size: 15px;
+            box-shadow: 0 12px 30px #0006; animation: rise .4s ease both;
+        }
+        #ai-fab:hover { background: var(--pop); transform: translateY(-2px) scale(1.02); }
+        #ai-fab img { width: 34px; height: 34px; }
+        #ai-panel {
+            position: fixed; right: 22px; bottom: 22px; z-index: 2600; width: min(420px, calc(100vw - 24px));
+            height: min(640px, calc(100vh - 44px)); display: flex; flex-direction: column;
+            background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 22px;
+            box-shadow: 0 30px 80px #0008; overflow: hidden; animation: rise .25s ease both;
+        }
+        #ai-panel.hidden, #ai-fab.hidden { display: none; }
+        .ai-head {
+            display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+            background: var(--header-bg); color: var(--header-ink);
+        }
+        .ai-head img { width: 38px; height: 38px; }
+        .ai-head b { font-family: "Space Grotesk", sans-serif; font-size: 18px; display: block; }
+        .ai-head span { font-size: 12px; color: var(--header-muted); }
+        .ai-head .ai-close { margin-left: auto; background: #ffffff1f; color: #fff; font-size: 20px; padding: 2px 11px; border-radius: 10px; }
+        .ai-head .ai-close:hover { background: #ffffff33; transform: none; box-shadow: none; }
+        #ai-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+        .ai-msg { max-width: 88%; padding: 10px 13px; border-radius: 16px; font-size: 14px; line-height: 1.5; word-wrap: break-word; }
+        .ai-msg.user { align-self: flex-end; background: var(--primary); color: var(--on-primary); border-bottom-right-radius: 5px; }
+        .ai-msg.bot { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+        .ai-msg.bot.err { background: var(--err-bg); color: var(--err-ink); border-color: var(--err-line); }
+        .ai-msg ul { margin: 6px 0; padding-left: 18px; }
+        .ai-msg p { margin: 0 0 6px; }
+        .ai-msg p:last-child { margin-bottom: 0; }
+        .ai-ref {
+            display: inline-block; margin: 2px 2px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+            background: var(--pill-bg); color: var(--pop-text); border: 1px solid var(--line); cursor: pointer;
+        }
+        .ai-ref:hover { background: var(--pill-hover); transform: none; box-shadow: none; }
+        .ai-typing span { display: inline-block; width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite; }
+        .ai-typing span:nth-child(2) { animation-delay: .2s; } .ai-typing span:nth-child(3) { animation-delay: .4s; }
+        @keyframes blink { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+        .ai-suggest { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; background: var(--bg); }
+        .ai-suggest button { background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 12px; padding: 6px 10px; border-radius: 999px; }
+        .ai-suggest button:hover { background: var(--pill-hover); transform: none; box-shadow: none; }
+        #ai-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); background: var(--card); }
+        #ai-input { flex: 1; resize: none; height: 42px; max-height: 120px; }
+        .ai-foot { font-size: 11px; color: var(--muted); text-align: center; padding: 0 12px 10px; background: var(--card); }
+
+        @media (max-width: 860px) {
+            .layout, .post-layout { grid-template-columns: 1fr; }
+            #map-wrap { position: static; order: -1; }
+            #map { height: 340px; }
+            .court-card { flex-direction: column; }
+            .price-col { text-align: left; }
+            .two { grid-template-columns: 1fr; }
+            .bounce-ball { display: none; }
+            .theme-switch .label { display: none; }
+            .tabs { overflow-x: auto; justify-content: flex-start; }
+            .tab { padding: 11px 14px; font-size: 14px; white-space: nowrap; }
+            .deal-heart { bottom: 64px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <svg class="court-art" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke-width="2">
+            <rect x="140" y="40" width="920" height="420" rx="4"/>
+            <rect x="240" y="40" width="720" height="420"/>
+            <line x1="600" y1="40" x2="600" y2="460"/>
+            <line x1="240" y1="200" x2="960" y2="200"/>
+            <circle cx="600" cy="200" r="60"/>
+        </svg>
+        <img class="bounce-ball" src="{{ url_for('static', filename='favicon.svg') }}" alt="">
+        <div class="topbar">
+            <a class="brand" href="/" aria-label="RallyHub home">
+                <img src="{{ url_for('static', filename='logo-mark.svg') }}" alt="">
+                <span class="brand-name">Rally<span>Hub</span></span>
+            </a>
+            <div class="top-actions">
+            <span class="wx-now hidden" id="wx-now" title="Austin weather right now"></span>
+            <button type="button" class="alert-btn" id="alert-btn" aria-label="Deal alerts">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+                Deal alerts<span class="tab-badge hidden" id="alert-count">0</span>
+            </button>
+            <div class="theme-switch" role="group" aria-label="Appearance">
+                <button type="button" data-theme-choice="fresh" aria-pressed="false" title="Fresh pro (light)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                    <span class="label">Fresh pro</span>
+                </button>
+                <button type="button" data-theme-choice="auto" aria-pressed="false" title="Match my device">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+                    <span class="label">Auto</span>
+                </button>
+                <button type="button" data-theme-choice="night" aria-pressed="false" title="Night court (dark)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+                    <span class="label">Night court</span>
+                </button>
+            </div>
+            </div>
+        </div>
+        <div class="hero">
+            <h1>Find your court.<br>Find your coach. <span class="hl">Play more.</span></h1>
+            <p>Tennis, padel and pickleball across Austin: compare prices, spot free public courts, and book a coach.</p>
+            <div class="hero-stats">
+                <span><i style="background:var(--tennis)"></i>Tennis</span>
+                <span><i style="background:var(--padel)"></i>Padel</span>
+                <span><i style="background:var(--pickleball)"></i>Pickleball</span>
+                <span><i style="background:var(--pop)"></i>Free public courts</span>
+            </div>
+        </div>
+        <div class="tabs" role="tablist">
+            <button class="tab active" id="tab-courts" role="tab" type="button" data-tab="courts">Courts</button>
+            <button class="tab" id="tab-deals" role="tab" type="button" data-tab="deals">Deals<span class="tab-badge hot">HOT</span></button>
+            <button class="tab" id="tab-coaches" role="tab" type="button" data-tab="coaches">Coaches</button>
+            <button class="tab" id="tab-favorites" role="tab" type="button" data-tab="favorites">&#9829; Favorites<span class="tab-badge" id="fav-count">0</span></button>
+        </div>
+    </header>
+
+    <main>
+        <!-- ===================== YOUR LOCATION (shared by every tab) ===================== -->
+        <div class="panel loc-bar">
+            <div class="loc-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+            </div>
+            <form id="loc-form" onsubmit="return false;">
+                <input type="text" id="loc-input" placeholder="Your address, neighborhood, or ZIP (like 78704)" aria-label="Your location">
+                <button type="submit" id="loc-set">Set location</button>
+            </form>
+            <button type="button" class="ghost" id="loc-gps">Use my current location</button>
+            <span class="loc-status" id="loc-status">Add your location to see how far each court is.</span>
+            <button type="button" class="ghost hidden" id="loc-clear">Clear</button>
+        </div>
+        <!-- ===================== COURTS ===================== -->
+        <div id="view-courts">
+            <div class="panel">
+                <div class="pill-row">
+                    <div class="pill-group">
+                        <span>Sport</span>
+                        <div class="pills" id="sport-pills">
+                            <button type="button" class="pill active" data-value="All">Tennis, Padel &amp; Pickleball</button>
+                            {% for s in sports %}
+                            <button type="button" class="pill" data-value="{{ s }}">{{ s }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="pill-group">
+                        <span>Cost</span>
+                        <div class="pills" id="cost-pills">
+                            <button type="button" class="pill active" data-value="any">Free &amp; paid</button>
+                            <button type="button" class="pill" data-value="free">Free courts</button>
+                            <button type="button" class="pill" data-value="paid">Paid courts</button>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="court-filters" class="filters" onsubmit="return false;">
+                    <div class="field">
+                        <label for="q">Search</label>
+                        <input type="text" id="q" placeholder="Name or area">
+                    </div>
+                    <div class="field">
+                        <label for="setting">Court type</label>
+                        <select id="setting">
+                            <option value="any">Indoor or outdoor</option>
+                            <option value="indoor">Indoor</option>
+                            <option value="outdoor">Outdoor</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="basis">Show prices</label>
+                        <select id="basis">
+                            <option value="court">Per court</option>
+                            <option value="player">Per player</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="max_price">Max price: <span class="range-value" id="max_price_label">Any</span></label>
+                        <input type="range" id="max_price" min="5" max="100" step="5" value="100">
+                    </div>
+                    <div class="field">
+                        <label for="sort">Sort by</label>
+                        <select id="sort">
+                            <option value="price_low">Price: low to high</option>
+                            <option value="price_high">Price: high to low</option>
+                            <option value="nearest">Nearest to me</option>
+                            <option value="name">Name (A-Z)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="max-dist">Distance</label>
+                        <select id="max-dist">
+                            <option value="">Any distance</option>
+                            <option value="2">Within 2 miles</option>
+                            <option value="5">Within 5 miles</option>
+                            <option value="10">Within 10 miles</option>
+                            <option value="20">Within 20 miles</option>
+                        </select>
+                    </div>
+                </form>
+
+                <div class="when-box">
+                    <h3>When do you want to play?</h3>
+                    <div class="filters">
+                        <div class="field">
+                            <label for="play-date">Date</label>
+                            <input type="date" id="play-date">
+                        </div>
+                        <div class="field">
+                            <label for="play-hour">Time</label>
+                            <select id="play-hour">
+                                <option value="">Any time</option>
+                                {% for h, label in hours %}
+                                <option value="{{ h }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="field">
+                            <input type="checkbox" id="open-only" hidden>
+                        </div>
+                    </div>
+                    <p class="wx-line" id="wx-line"></p>
+                    <p class="hint" style="margin-top:8px;">Pick a date and time to see that time's peak or off-peak price and the weather forecast. Free public courts are first-come, first-served; book paid courts on the club's own site.</p>
+                </div>
+
+                <div class="filter-actions">
+                    <label class="toggle"><input type="checkbox" id="saved-only"> Favorites only</label>
+                    <button type="button" class="ghost" id="reset-courts">Reset filters</button>
+                </div>
+                <p class="hint">
+                    Court info comes from City of Austin Parks and Recreation and local news, with a source on every listing.
+                    Per-court cost assumes 4 players. Times in the availability calendar are a demo, not live club data.
+                </p>
+            </div>
+
+            <div id="compare-panel" class="panel">
+                <h2>Compare facilities</h2>
+                <div style="overflow-x:auto;"><table id="compare-table"></table></div>
+                <p style="margin-bottom:0;"><button class="ghost" id="clear-compare" type="button">Clear comparison</button></p>
+            </div>
+
+            <div class="layout">
+                <section>
+                    <div class="results-head">
+                        <h2 id="court-count">Courts</h2>
+                        <span class="note">Hover a court to find it on the map. Tick "Compare" on up to 3.</span>
+                    </div>
+                    <div id="court-results" style="margin-top:12px;"></div>
+                </section>
+                <aside id="map-wrap">
+                    <div id="map"></div>
+                    <p class="note" id="map-note"></p>
+                </aside>
+            </div>
+        </div>
+
+        <!-- ===================== DEALS ===================== -->
+        <div id="view-deals" class="hidden">
+            <div class="panel deals-hero">
+                <div>
+                    <span class="kicker">Deal times</span>
+                    <h2>Cheap court time and classes, today and this week</h2>
+                    <p>Clubs post their quiet hours at a discount and coaches fill open spots in classes. Grab a deal before it's gone. Padel is booming in Austin, so this is where you'll find the cheapest padel.</p>
+                    <div class="hero-actions">
+                        <button type="button" class="btn-glass" id="open-alerts">Set a deal alert</button>
+                        <button type="button" class="btn-pop" id="post-deal">+ Post a deal (clubs and coaches)</button>
+                    </div>
+                </div>
+                <div class="spotlight" id="padel-spotlight"></div>
+            </div>
+
+            <div class="panel">
+                <div class="date-strip" id="deal-dates" role="group" aria-label="Pick a day"></div>
+                <div class="pill-row">
+                    <div class="pill-group">
+                        <span>Sport</span>
+                        <div class="pills" id="deal-sport-pills">
+                            <button type="button" class="pill active" data-value="All">All sports</button>
+                            <button type="button" class="pill" data-value="Padel">Padel</button>
+                            <button type="button" class="pill" data-value="Pickleball">Pickleball</button>
+                            <button type="button" class="pill" data-value="Tennis">Tennis</button>
+                        </div>
+                    </div>
+                    <div class="pill-group">
+                        <span>Deal type</span>
+                        <div class="pills" id="deal-kind-pills">
+                            <button type="button" class="pill active" data-value="any">Everything</button>
+                            <button type="button" class="pill" data-value="court">Court time</button>
+                            <button type="button" class="pill" data-value="class">Classes and clinics</button>
+                        </div>
+                    </div>
+                </div>
+                <form id="deal-filters" class="filters" onsubmit="return false;">
+                    <div class="field">
+                        <label for="deal-when">Time of day</label>
+                        <select id="deal-when">
+                            <option value="any">Any time</option>
+                            <option value="morning">Morning (before noon)</option>
+                            <option value="afternoon">Afternoon (12-5 PM)</option>
+                            <option value="evening">Evening (after 5 PM)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="deal-players">Players</label>
+                        <select id="deal-players">
+                            <option value="1">1 player</option>
+                            <option value="2">2 players</option>
+                            <option value="3">3 players</option>
+                            <option value="4">4 players</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="deal-max">Max price per player: <span class="range-value" id="deal-max-label">Any</span></label>
+                        <input type="range" id="deal-max" min="5" max="50" step="5" value="50">
+                    </div>
+                    <div class="field">
+                        <label for="deal-dist">Distance</label>
+                        <select id="deal-dist">
+                            <option value="">Any distance</option>
+                            <option value="5">Within 5 miles</option>
+                            <option value="10">Within 10 miles</option>
+                            <option value="20">Within 20 miles</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="deal-sort">Sort by</label>
+                        <select id="deal-sort">
+                            <option value="discount">Biggest discount</option>
+                            <option value="price">Lowest price</option>
+                            <option value="time">Earliest</option>
+                            <option value="nearest">Nearest to me</option>
+                        </select>
+                    </div>
+                </form>
+                <div class="filter-actions">
+                    <label class="toggle"><input type="checkbox" id="deal-posted-only"> Only deals posted by clubs and coaches</label>
+                </div>
+                <div class="demo-banner">RallyHub doesn't take bookings or payments. Deals marked "Posted by" come from clubs and coaches: book them through their link. Deals marked "Sample" are made-up examples showing what clubs could post.</div>
+            </div>
+
+            <div class="results-head">
+                <h2 id="deal-count">Deals</h2>
+                <span class="note">Prices are per player. Flash deals start within 4 hours.</span>
+            </div>
+            <div id="deal-results" class="deal-grid" style="margin-top:12px;"></div>
+        </div>
+
+        <!-- ===================== FAVORITES ===================== -->
+        <div id="view-favorites" class="hidden">
+            <div class="panel fav-hero">
+                <div>
+                    <h2>Your favorite courts</h2>
+                    <p id="fav-sub">Tap the heart on any court to keep it here.</p>
+                </div>
+                <button type="button" class="ghost" id="fav-browse">Browse courts</button>
+            </div>
+            <div id="fav-results"></div>
+            <div id="fav-deals-wrap" class="hidden">
+                <div class="section-title"><h2>Deals at your favorites this week</h2><span class="note">Demo deals</span></div>
+                <div id="fav-deals" class="deal-grid"></div>
+            </div>
+        </div>
+
+        <!-- ===================== COACHES ===================== -->
+        <div id="view-coaches" class="hidden">
+            <div class="panel market-head">
+                <div>
+                    <h2>Coach Marketplace</h2>
+                    <p>Austin coaches post their own listings for free: experience, rates, and who they teach.</p>
+                </div>
+                <button type="button" class="big-btn" id="post-listing">+ Post your coaching listing</button>
+            </div>
+
+            <div class="panel">
+                <div class="pill-row">
+                    <div class="pill-group">
+                        <span>Sport</span>
+                        <div class="pills" id="coach-sport-pills">
+                            <button type="button" class="pill active" data-value="All">Tennis, Padel &amp; Pickleball</button>
+                            {% for s in sports %}
+                            <button type="button" class="pill" data-value="{{ s }}">{{ s }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <form id="coach-filters" class="filters" onsubmit="return false;">
+                    <div class="field">
+                        <label for="cq">Search</label>
+                        <input type="text" id="cq" placeholder="Name, area, or keyword">
+                    </div>
+                    <div class="field">
+                        <label for="clevel">Your skill level</label>
+                        <select id="clevel">
+                            <option value="All">Any level</option>
+                            {% for l in levels %}<option value="{{ l }}">{{ l }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="cgroup">Lessons for</label>
+                        <select id="cgroup">
+                            <option value="All">Anyone</option>
+                            {% for g in groups %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="max_rate">Max hourly rate: <span class="range-value" id="max_rate_label">Any</span></label>
+                        <input type="range" id="max_rate" min="30" max="150" step="5" value="150">
+                    </div>
+                    <div class="field">
+                        <label for="csort">Sort by</label>
+                        <select id="csort">
+                            <option value="newest">Newest listings</option>
+                            <option value="rate_low">Rate: low to high</option>
+                            <option value="rate_high">Rate: high to low</option>
+                            <option value="experience">Most experience</option>
+                        </select>
+                    </div>
+                </form>
+                <div class="filter-actions">
+                    <button type="button" class="ghost" id="reset-coaches">Reset filters</button>
+                </div>
+                <p class="hint">Listings are written by coaches and not verified by RallyHub. Profiles marked "Sample" are made up for this demo.</p>
+            </div>
+
+            <div class="results-head">
+                <h2 id="coach-count">Coaches</h2>
+                <span class="note">Click a listing to see full details.</span>
+            </div>
+            <div id="coach-results" class="coach-grid" style="margin-top:12px;"></div>
+        </div>
+    </main>
+
+    <!-- Modal -->
+    <div id="overlay" aria-hidden="true">
+        <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <button id="modal-close" type="button" aria-label="Close">&times;</button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- AI assistant -->
+    <button type="button" id="ai-fab" aria-label="Ask Rally, the RallyHub assistant">
+        <img src="{{ url_for('static', filename='favicon.svg') }}" alt="">Ask Rally
+    </button>
+    <section id="ai-panel" class="hidden" aria-label="RallyHub assistant">
+        <div class="ai-head">
+            <img src="{{ url_for('static', filename='favicon.svg') }}" alt="">
+            <div><b>Rally</b><span>Your RallyHub assistant · powered by Claude</span></div>
+            <button type="button" class="ai-close" id="ai-close" aria-label="Close assistant">&times;</button>
+        </div>
+        <div id="ai-log" aria-live="polite"></div>
+        <div class="ai-suggest" id="ai-suggest">
+            <button type="button">What's the cheapest padel court today?</button>
+            <button type="button">Any free pickleball courts near me?</button>
+            <button type="button">Find me a beginner padel class this week</button>
+            <button type="button">Will it rain this weekend?</button>
+        </div>
+        <form id="ai-form">
+            <textarea id="ai-input" placeholder="Ask about courts, prices, deals..." maxlength="1000" aria-label="Your question"></textarea>
+            <button type="submit" id="ai-send">Send</button>
+        </form>
+        <div class="ai-foot">AI answers can be wrong. Check prices with the club before you go.</div>
+    </section>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        // Choices sent from Flask so the form always matches the server's rules.
+        const OPTIONS = {
+            sports: {{ sports|tojson }},
+            levels: {{ levels|tojson }},
+            groups: {{ groups|tojson }},
+            formats: {{ formats|tojson }},
+            areas: {{ areas|tojson }}
+        };
+    </script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const COLORS = { Tennis: "#a88600", Padel: "#1f6fd1", Pickleball: "#d24e14" };
+        const MAX_COMPARE = 3;
+
+        const $ = id => document.getElementById(id);
+        const cache = {};
+        const coachCache = {};
+        const compareIds = [];
+        const markers = {};
+        let lastResults = [];
+        let timer = null;
+        let favs = new Set();
+        let myTokens = {};   // coach listing id -> edit token, for listings posted from this browser
+
+        // ---------- Helpers ----------
+        function esc(text) {
+            const div = document.createElement("div");
+            div.textContent = text == null ? "" : String(text);
+            return div.innerHTML;
+        }
+        function money(n) { return "$" + (Number.isInteger(n) ? n : n.toFixed(2)); }
+        function priceText(c, key) { return c.free ? "Free" : (c[key] == null ? "See club" : money(c[key])); }
+        function settingText(c) {
+            return { indoor: "Indoor", outdoor: "Outdoor", both: "Indoor & outdoor" }[c.setting] || "";
+        }
+        function settingChip(c) {
+            return settingText(c) ? '<span class="chip light">' + settingText(c) + '</span>' : '';
+        }
+        function hasSpot(c) { return c.lat != null && c.lng != null; }
+        // RallyHub doesn't take bookings: every court links out to its own site.
+        function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return ""; } }
+        function bookUrl(c) { return c.booking_url || c.website || ""; }
+        function bookLabel(c) {
+            if (c.free) return "Park info";
+            return (hostOf(bookUrl(c)) === "playtomic.com" ? "Book on Playtomic" : "Book on club site");
+        }
+        function bookButton(c, cls) {
+            const url = bookUrl(c);
+            return url ? '<a class="btn ' + (cls || "") + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + bookLabel(c) + ' &#8599;</a>' : '';
+        }
+        function siteLinks(c) {
+            // The club's own website, when it's different from the booking link
+            return (c.website && c.website !== bookUrl(c)) ? '<a class="btn ghost" href="' + esc(c.website) + '" target="_blank" rel="noopener">Club website &#8599;</a>' : '';
+        }
+        function todayStr() {
+            const d = new Date();
+            return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        }
+        function hourLabel(h) { return ((h % 12) || 12) + ":00 " + (h < 12 ? "AM" : "PM"); }
+        function toast(message) {
+            const t = $("toast");
+            t.textContent = message;
+            t.classList.add("show");
+            clearTimeout(toast.timer);
+            toast.timer = setTimeout(() => t.classList.remove("show"), 3200);
+        }
+        function readStore(key, fallback) {
+            try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (err) { return fallback; }
+        }
+        function writeStore(key, value) {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) {}
+        }
+        favs = new Set(readStore("rallyhub-favs", []));
+
+        // ---------- Your location and distances ----------
+        let myLoc = readStore("rallyhub-location", null);     // { lat, lng, label }
+        function milesTo(c) {
+            if (!myLoc || c.lat == null || c.lng == null) return null;
+            const R = 3958.8, rad = d => d * Math.PI / 180;
+            const dLat = rad(c.lat - myLoc.lat), dLng = rad(c.lng - myLoc.lng);
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(myLoc.lat)) * Math.cos(rad(c.lat)) * Math.sin(dLng / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(a));
+        }
+        function distLabel(c) {
+            const m = milesTo(c);
+            if (m == null) return "";
+            return (m < 0.1 ? "Under 0.1" : m < 10 ? m.toFixed(1) : Math.round(m)) + " mi away";
+        }
+        function distChip(c) {
+            const t = distLabel(c);
+            return t ? '<span class="chip dist">' + t + '</span>' : "";
+        }
+        function byDistance(list) {
+            return [...list].sort((a, b) => (milesTo(a) ?? 1e9) - (milesTo(b) ?? 1e9));
+        }
+        function withinMiles(list, max) {
+            if (!myLoc || !max) return list;
+            return list.filter(c => { const m = milesTo(c); return m != null && m <= max; });
+        }
+        myTokens = readStore("rallyhub-coach-tokens", {});
+
+        // Pill button groups: one active button per group.
+        function setupPills(id, onChange) {
+            const box = $(id);
+            box.dataset.value = box.querySelector(".pill.active").dataset.value;
+            box.addEventListener("click", e => {
+                const btn = e.target.closest(".pill");
+                if (!btn) return;
+                box.querySelectorAll(".pill").forEach(p => p.classList.toggle("active", p === btn));
+                box.dataset.value = btn.dataset.value;
+                onChange();
+            });
+        }
+        function resetPills(id) {
+            const box = $(id);
+            const first = box.querySelector(".pill");
+            box.querySelectorAll(".pill").forEach(p => p.classList.toggle("active", p === first));
+            box.dataset.value = first.dataset.value;
+        }
+
+        // ---------- Tabs ----------
+        const TABS = ["courts", "deals", "coaches", "favorites"];
+        function showTab(name) {
+            TABS.forEach(t => {
+                $("view-" + t).classList.toggle("hidden", name !== t);
+                $("tab-" + t).classList.toggle("active", name === t);
+                $("tab-" + t).setAttribute("aria-selected", name === t);
+            });
+            if (name === "courts") setTimeout(() => map.invalidateSize(), 50);
+            if (name === "coaches") loadCoaches();
+            if (name === "deals") loadDeals();
+            if (name === "favorites") renderFavorites();
+        }
+        document.querySelectorAll(".tab").forEach(btn =>
+            btn.addEventListener("click", () => showTab(btn.dataset.tab)));
+
+        // ---------- Map ----------
+        const map = L.map("map").setView([30.2972, -97.7431], 11);
+        // Satellite photos (Esri World Imagery, free with credit) with road and place
+        // labels on top. A switch in the map corner flips to the street map.
+        const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+        const satellite = L.layerGroup([
+            L.tileLayer(ESRI + "World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+                maxZoom: 19, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics"
+            }),
+            L.tileLayer(ESRI + "Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, opacity: .8 }),
+            L.tileLayer(ESRI + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 })
+        ]);
+        // Night court darkens the street map with a CSS filter (see .street-tiles)
+        const street = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19, attribution: "&copy; OpenStreetMap contributors", className: "street-tiles"
+        });
+        const mapStyle = readStore("rallyhub-map-style", "Satellite");
+        (mapStyle === "Street map" ? street : satellite).addTo(map);
+        L.control.layers({ "Satellite": satellite, "Street map": street }, null, { position: "topright" }).addTo(map);
+        map.on("baselayerchange", e => writeStore("rallyhub-map-style", e.name));
+        function setMapTiles() {}   // tiles no longer change with the theme
+        const markerLayer = L.layerGroup().addTo(map);
+
+        const legend = L.control({ position: "bottomleft" });
+        legend.onAdd = () => {
+            const div = L.DomUtil.create("div", "legend");
+            div.innerHTML =
+                '<span class="sw t"></span>Tennis<br>' +
+                '<span class="sw p"></span>Padel<br>' +
+                '<span class="sw k"></span>Pickleball<br>' +
+                '<span class="sw f"></span>Free court<br>' +
+                '<span class="sw b"></span>Booked at your time';
+            return div;
+        };
+        legend.addTo(map);
+
+        function pinFor(c) {
+            const key = $("basis").value === "player" ? "price_per_player" : "price_per_court";
+            let cls = "pin s-" + c.sport;
+            let label = c.free ? "FREE" : priceText(c, key);
+            if (c.free) cls += " free";
+            if (c.availability === "booked") { cls += " booked"; label += " · booked"; }
+            if (c.availability === "open") label += " · open";
+            return L.divIcon({
+                className: "pin-wrap",
+                html: '<div class="' + cls + '">' + esc(label) + '</div>',
+                iconSize: [0, 0]
+            });
+        }
+
+        function availabilityText(c) {
+            const hour = $("play-hour").value;
+            if (!c.availability) return "";
+            if (c.availability === "first-come") return "Free to use, first-come, first-served";
+            const when = hourLabel(Number(hour));
+            return c.availability === "open" ? "Open at " + when : "Booked at " + when;
+        }
+
+        function drawMarkers(courts) {
+            markerLayer.clearLayers();
+            Object.keys(markers).forEach(k => delete markers[k]);
+            const key = $("basis").value === "player" ? "price_per_player" : "price_per_court";
+
+            const located = courts.filter(hasSpot);
+            if (myLoc) {
+                L.marker([myLoc.lat, myLoc.lng], {
+                    icon: L.divIcon({ className: "me-pin-wrap", html: '<div class="me-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),
+                    title: "Your location", zIndexOffset: 2000
+                }).bindPopup("<strong>You are here</strong><br>" + esc(myLoc.label)).addTo(markerLayer);
+            }
+            located.forEach(c => {
+                const m = L.marker([c.lat, c.lng], { icon: pinFor(c), title: c.name, riseOnHover: true });
+                const avail = availabilityText(c);
+                m.bindPopup(
+                    "<strong>" + esc(c.name) + "</strong><br>" +
+                    esc(c.sport) + (settingText(c) ? " · " + settingText(c) : "") + " · " + esc(c.area) + "<br>" +
+                    esc(c.address) + "<br>" +
+                    (c.free ? "<strong>Free</strong> · " + esc(c.access)
+                            : c[key] == null ? "Price: check the club"
+                            : "<strong>" + priceText(c, key) + "</strong> per " + ($("basis").value === "player" ? "player" : "court")) + "<br>" +
+                    (avail ? esc(avail) + "<br>" : "") +
+                    (distLabel(c) ? "<strong>" + distLabel(c) + "</strong><br>" : "") +
+                    '<a href="#" data-open="' + c.id + '" class="popup-open">Details &amp; availability</a>'
+                );
+                m.on("click", () => highlight(c.id, false));
+                m.addTo(markerLayer);
+                markers[c.id] = m;
+            });
+
+            const missing = courts.length - located.length;
+            $("map-note").textContent = missing
+                ? missing + " court" + (missing === 1 ? " isn't" : "s aren't") + " on the map yet (no coordinates). Run geocode.py to add them."
+                : "";
+            const pts = located.map(c => [c.lat, c.lng]);
+            if (myLoc && located.length) pts.push([myLoc.lat, myLoc.lng]);
+            if (pts.length > 1) {
+                map.fitBounds(L.latLngBounds(pts), { padding: [50, 50] });
+            } else if (located.length === 1) {
+                map.setView([located[0].lat, located[0].lng], 13);
+            }
+        }
+
+        map.on("popupopen", e => {
+            const link = e.popup.getElement().querySelector(".popup-open");
+            if (link) link.addEventListener("click", ev => {
+                ev.preventDefault();
+                openCourtModal(Number(link.dataset.open));
+            });
+        });
+
+        function setPinBig(id, big) {
+            const m = markers[id];
+            if (!m || !m.getElement()) return;
+            m.getElement().querySelector(".pin").classList.toggle("big", big);
+            m.setZIndexOffset(big ? 1000 : 0);
+        }
+
+        function highlight(id, pan) {
+            document.querySelectorAll(".court-card").forEach(el =>
+                el.classList.toggle("active", Number(el.dataset.id) === id));
+            const card = document.querySelector('.court-card[data-id="' + id + '"]');
+            if (card && !pan) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            if (pan && markers[id]) {
+                map.setView(markers[id].getLatLng(), 17);
+                markers[id].openPopup();
+            }
+        }
+
+        // ---------- Courts ----------
+        function courtParams() {
+            const p = new URLSearchParams();
+            p.set("q", $("q").value);
+            p.set("sport", $("sport-pills").dataset.value);
+            p.set("cost", $("cost-pills").dataset.value);
+            p.set("setting", $("setting").value);
+            p.set("basis", $("basis").value);
+            p.set("sort", $("sort").value);
+            if (Number($("max_price").value) < 100) p.set("max_price", $("max_price").value);
+            if ($("play-date").value && $("play-hour").value !== "") {
+                p.set("date", $("play-date").value);
+                p.set("hour", $("play-hour").value);
+                if ($("open-only").checked) p.set("open_only", "1");
+            }
+            return p;
+        }
+
+        function visibleCourts() {
+            let list = $("saved-only").checked ? lastResults.filter(c => favs.has(c.id)) : lastResults;
+            list = withinMiles(list, Number($("max-dist").value));
+            if ($("sort").value === "nearest" && myLoc) list = byDistance(list);
+            return list;
+        }
+
+        function availabilityChip(c) {
+            const text = availabilityText(c);
+            if (!text) return "";
+            const cls = c.availability === "first-come" ? "first" : c.availability;
+            return '<span class="chip ' + cls + '">' + esc(c.availability === "first-come" ? "First-come, first-served" : text) + '</span>';
+        }
+
+        // One function draws a court card, used on the Courts and Favorites tabs.
+        function courtCardHTML(c, key, basis, cheapest, withCompare) {
+            const otherLabel = basis === "player" ? "court" : "player";
+            const other = basis === "player" ? c.price_per_court : c.price_per_player;
+            const checked = compareIds.includes(c.id) ? "checked" : "";
+            const saved = favs.has(c.id);
+
+            return '<div class="court-card" data-id="' + c.id + '">' +
+                '<div>' +
+                    '<h3>' + esc(c.name) + '</h3>' +
+                    '<p class="meta">' +
+                        '<span class="chip ' + esc(c.sport) + '">' + esc(c.sport) + '</span>' +
+                        (c.free ? '<span class="chip free">Free</span>' : '') +
+                        settingChip(c) +
+                        distChip(c) +
+                        courtWxChip(c) +
+                        (c.price_period ? '<span class="chip ' + (c.price_period === "peak" ? "peak" : "offpeak") + '">' + (c.price_period === "peak" ? "Peak price" : "Off-peak price") + '</span>' : '') +
+                        (!c.free && c[key] != null && c[key] === cheapest ? '<span class="chip cheapest">Lowest price</span>' : '') +
+                        availabilityChip(c) +
+                        '<br>' + esc(c.address) + '<br>' + esc(c.court_count) + ' · ' + esc(c.access) +
+                    '</p>' +
+                    '<div class="actions">' +
+                        bookButton(c) +
+                        '<button type="button" class="ghost open-court" data-id="' + c.id + '">Details</button>' +
+                        (withCompare ? '<label><input type="checkbox" class="cmp" value="' + c.id + '" ' + checked + '> Compare</label>' : '') +
+                        '<button type="button" class="ghost show-map" data-id="' + c.id + '">Show on map</button>' +
+                        siteLinks(c) +
+                    '</div>' +
+                '</div>' +
+                '<div class="price-col">' +
+                    '<button type="button" class="heart ' + (saved ? "on" : "") + '" data-id="' + c.id + '" aria-label="' + (saved ? "Remove from favorites" : "Add to favorites") + '" aria-pressed="' + saved + '">' + (saved ? "&#9829;" : "&#9825;") + '</button>' +
+                    (c.free
+                        ? '<div class="price">Free</div><div class="sub-price">public court</div>'
+                        : c[key] == null
+                        ? '<div class="price" style="font-size:18px;">See club</div><div class="sub-price">price not published</div>'
+                        : '<div class="price">' + (c.price_varies && !c.price_period ? '<span class="from">from</span>' : '') + money(c[key]) + '</div>' +
+                          '<div class="sub-price">per ' + basis + '<br>' + money(other) + ' per ' + otherLabel + '</div>' +
+                          (c.pricing ? '<div class="price-src">' + (c.pricing.third_party ? "Listed price" : "Club price") + ' · checked ' + shortDate(c.pricing.checked) + '</div>' : '')) +
+                '</div>' +
+            '</div>';
+        }
+
+        function renderCourts() {
+            const courts = visibleCourts();
+            renderWxLine();
+            const basis = $("basis").value;
+            const key = basis === "player" ? "price_per_player" : "price_per_court";
+            const priced = courts.filter(c => !c.free && c[key] != null);
+            const prices = priced.map(c => c[key]);
+            // Only award "Lowest price" when prices actually differ.
+            const cheapest = new Set(prices).size > 1 ? Math.min(...prices) : null;
+            const freeCount = courts.filter(c => c.free).length;
+
+            $("court-count").textContent = courts.length + (courts.length === 1 ? " court" : " courts") +
+                " found" + (freeCount ? " (" + freeCount + " free)" : "");
+
+            if (!courts.length) {
+                $("court-results").innerHTML = '<div class="panel empty">' +
+                    ($("saved-only").checked ? "None of your favorites match. Tap the heart on a court to add it."
+                                             : "No courts match your search. Try changing the filters.") + '</div>';
+                drawMarkers([]);
+                return;
+            }
+
+            $("court-results").innerHTML = courts.map(c => courtCardHTML(c, key, basis, cheapest, true)).join("");
+
+            drawMarkers(courts);
+
+            document.querySelectorAll(".court-card").forEach(card => {
+                const id = Number(card.dataset.id);
+                card.addEventListener("mouseenter", () => setPinBig(id, true));
+                card.addEventListener("mouseleave", () => setPinBig(id, false));
+            });
+        }
+
+        function renderCompare() {
+            const panel = $("compare-panel");
+            if (compareIds.length < 2) { panel.style.display = "none"; return; }
+            panel.style.display = "block";
+
+            const items = compareIds.map(id => cache[id]);
+            const known = k => items.map(c => c[k]).filter(v => v != null);
+            const bestCourt = known("price_per_court").length ? Math.min(...known("price_per_court")) : null;
+            const bestPlayer = known("price_per_player").length ? Math.min(...known("price_per_player")) : null;
+            const row = (label, fn) =>
+                "<tr><th>" + label + "</th>" + items.map(c => "<td>" + fn(c) + "</td>").join("") + "</tr>";
+
+            $("compare-table").innerHTML =
+                "<tr><th></th>" + items.map(c => "<th>" + esc(c.name) + "</th>").join("") + "</tr>" +
+                row("Sport", c => esc(c.sport)) +
+                row("Cost", c => c.free ? "Free public court" : "Paid") +
+                row("Access", c => esc(c.access)) +
+                row("Court type", c => settingText(c) || "Not listed") +
+                row("Courts", c => esc(c.court_count)) +
+                row("Area", c => esc(c.area)) +
+                row("Per court", c => '<span class="' + (c.price_per_court === bestCourt ? "best" : "") + '">' + priceText(c, "price_per_court") + "</span>") +
+                row("Per player", c => '<span class="' + (c.price_per_player === bestPlayer ? "best" : "") + '">' + priceText(c, "price_per_player") + "</span>") +
+                row("Price details", c => esc(c.price_note || "")) +
+                row("Info checked", c => esc(c.last_verified || "")) +
+                row("Links", c => siteLinks(c) || "None listed");
+        }
+
+        function updatePriceLabel() {
+            const v = Number($("max_price").value);
+            $("max_price_label").textContent = v >= 100 ? "Any" : "$" + v;
+        }
+
+        async function loadCourts() {
+            try {
+                const res = await fetch("/api/courts?" + courtParams().toString());
+                lastResults = await res.json();
+            } catch (err) {
+                $("court-results").innerHTML = '<div class="panel empty">Could not load courts. Is the server running?</div>';
+                return;
+            }
+            lastResults.forEach(c => { cache[c.id] = c; });
+            renderCourts();
+            renderCompare();
+        }
+
+        function scheduleLoad() {
+            clearTimeout(timer);
+            timer = setTimeout(loadCourts, 200);
+        }
+
+        setupPills("sport-pills", loadCourts);
+        setupPills("cost-pills", loadCourts);
+        $("court-filters").addEventListener("input", () => { updatePriceLabel(); scheduleLoad(); });
+        $("court-filters").addEventListener("change", scheduleLoad);
+        $("saved-only").addEventListener("change", renderCourts);
+        $("play-date").min = todayStr();
+        $("play-date").addEventListener("change", loadCourts);
+        $("play-hour").addEventListener("change", () => {
+            if ($("play-hour").value !== "" && !$("play-date").value) $("play-date").value = todayStr();
+            loadCourts();
+        });
+        $("open-only").addEventListener("change", loadCourts);
+
+        function resetCourtFilters() {
+            $("court-filters").reset();
+            resetPills("sport-pills");
+            resetPills("cost-pills");
+            $("play-date").value = "";
+            $("play-hour").value = "";
+            $("open-only").checked = false;
+            $("saved-only").checked = false;
+            updatePriceLabel();
+        }
+        $("reset-courts").addEventListener("click", () => { resetCourtFilters(); loadCourts(); });
+
+        $("court-results").addEventListener("change", e => {
+            if (!e.target.classList.contains("cmp")) return;
+            const id = Number(e.target.value);
+            if (e.target.checked) {
+                if (compareIds.length >= MAX_COMPARE) {
+                    e.target.checked = false;
+                    toast("You can compare up to " + MAX_COMPARE + " courts at a time.");
+                    return;
+                }
+                compareIds.push(id);
+            } else {
+                compareIds.splice(compareIds.indexOf(id), 1);
+            }
+            renderCompare();
+        });
+
+        function toggleFav(id) {
+            if (favs.has(id)) { favs.delete(id); toast("Removed from favorites"); }
+            else { favs.add(id); toast("Added " + cache[id].name + " to favorites"); }
+            writeStore("rallyhub-favs", [...favs]);
+            updateFavCount();
+            renderCourts();
+            if (!$("view-favorites").classList.contains("hidden")) renderFavorites();
+            if (!$("view-deals").classList.contains("hidden")) renderDeals();
+        }
+        function updateFavCount() { $("fav-count").textContent = favs.size; }
+
+        async function showOnMainMap(id) {
+            showTab("courts");
+            if (!markers[id]) { resetCourtFilters(); await loadCourts(); }
+            setTimeout(() => highlight(id, true), 120);
+        }
+
+        function courtListClick(e) {
+            const btn = e.target.closest("button");
+            if (!btn) return;
+            const id = Number(btn.dataset.id);
+            if (btn.classList.contains("show-map")) {
+                if (e.currentTarget.id === "fav-results") showOnMainMap(id); else highlight(id, true);
+            } else if (btn.classList.contains("open-court")) {
+                openCourtModal(id);
+            } else if (btn.classList.contains("heart")) {
+                toggleFav(id);
+            }
+        }
+        $("court-results").addEventListener("click", courtListClick);
+        $("fav-results").addEventListener("click", courtListClick);
+
+        $("clear-compare").addEventListener("click", () => {
+            compareIds.length = 0;
+            document.querySelectorAll(".cmp").forEach(box => { box.checked = false; });
+            renderCompare();
+        });
+
+        // ---------- Coach marketplace ----------
+        function coachParams() {
+            const p = new URLSearchParams();
+            p.set("q", $("cq").value);
+            p.set("sport", $("coach-sport-pills").dataset.value);
+            p.set("level", $("clevel").value);
+            p.set("group", $("cgroup").value);
+            p.set("sort", $("csort").value);
+            if (Number($("max_rate").value) < 150) p.set("max_rate", $("max_rate").value);
+            return p;
+        }
+
+        function updateRateLabel() {
+            const v = Number($("max_rate").value);
+            $("max_rate_label").textContent = v >= 150 ? "Any" : "$" + v;
+        }
+
+        function initials(name) {
+            const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+            return (parts.map(w => w[0]).join("").slice(0, 2) || "?").toUpperCase();
+        }
+
+        function daysAgo(iso) {
+            if (!iso) return null;
+            const then = new Date(iso + "T00:00:00");
+            const now = new Date(todayStr() + "T00:00:00");
+            return Math.round((now - then) / 86400000);
+        }
+
+        function postedText(c) {
+            if (c.sample) return "Sample listing";
+            const d = daysAgo(c.posted);
+            if (d === null) return "Just now";
+            if (d <= 0) return "Posted today";
+            if (d === 1) return "Posted yesterday";
+            return "Posted " + d + " days ago";
+        }
+
+        // One function draws a listing card, used for the grid and the live preview.
+        function coachCardHTML(c, preview) {
+            const sports = (c.sports || []).length ? c.sports : ["Sport"];
+            const d = daysAgo(c.posted);
+            const isNew = !c.sample && (preview || (d !== null && d <= 7));
+            const rate = c.rate === "" || c.rate == null || isNaN(c.rate) ? "$--" : money(Number(c.rate));
+            return '<div class="coach-card"' + (preview ? '' : ' data-id="' + c.id + '" tabindex="0" role="button" aria-label="View listing for ' + esc(c.name) + '"') + '>' +
+                '<div class="coach-top">' +
+                    '<div class="coach-name"><div class="avatar">' + esc(initials(c.name)) + '</div>' +
+                        '<div><h3>' + esc(c.name || "Your name") + '</h3>' +
+                        sports.map(s => '<span class="chip ' + esc(s) + '">' + esc(s) + '</span>').join("") +
+                        (isNew ? '<span class="chip new">New</span>' : '') +
+                        (c.sample ? '<span class="chip sample">Sample</span>' : '') +
+                        '</div></div>' +
+                    '<div class="price-col" style="min-width:0;"><div class="price">' + rate + '<small>/hr</small></div></div>' +
+                '</div>' +
+                '<p class="bio">' + esc(c.bio || "Your description appears here.") + '</p>' +
+                '<dl class="facts">' +
+                    '<dt>Experience</dt><dd>' + (c.years === "" || c.years == null ? "--" : esc(c.years) + " yrs coaching") + '</dd>' +
+                    '<dt>Levels</dt><dd>' + esc((c.levels || []).join(", ") || "--") + '</dd>' +
+                    '<dt>Teaches</dt><dd>' + esc((c.groups || []).join(", ") || "--") + '</dd>' +
+                    '<dt>Lessons</dt><dd>' + esc((c.formats || []).join(", ") || "--") + '</dd>' +
+                    '<dt>Area</dt><dd>' + esc(c.area || "--") + '</dd>' +
+                '</dl>' +
+                '<div class="posted">' + (preview ? "Preview" : postedText(c)) + '</div>' +
+            '</div>';
+        }
+
+        async function loadCoaches() {
+            let coaches;
+            try {
+                const res = await fetch("/api/coaches?" + coachParams().toString());
+                coaches = await res.json();
+            } catch (err) {
+                $("coach-results").innerHTML = '<div class="panel empty">Could not load coaches. Is the server running?</div>';
+                return;
+            }
+            coaches.forEach(c => { coachCache[c.id] = c; });
+            $("coach-count").textContent = coaches.length + (coaches.length === 1 ? " coach" : " coaches");
+
+            $("coach-results").innerHTML = coaches.length
+                ? coaches.map(c => coachCardHTML(c, false)).join("")
+                : '<div class="panel empty" style="grid-column:1/-1;">No coaches match your search. Try changing the filters.</div>';
+        }
+
+        let coachTimer = null;
+        function scheduleCoachLoad() {
+            clearTimeout(coachTimer);
+            coachTimer = setTimeout(loadCoaches, 200);
+        }
+        setupPills("coach-sport-pills", loadCoaches);
+        $("coach-filters").addEventListener("input", () => { updateRateLabel(); scheduleCoachLoad(); });
+        $("coach-filters").addEventListener("change", scheduleCoachLoad);
+        $("reset-coaches").addEventListener("click", () => {
+            $("coach-filters").reset();
+            resetPills("coach-sport-pills");
+            updateRateLabel();
+            loadCoaches();
+        });
+        $("coach-results").addEventListener("click", e => {
+            const card = e.target.closest(".coach-card");
+            if (card) openCoachModal(Number(card.dataset.id));
+        });
+        $("coach-results").addEventListener("keydown", e => {
+            const card = e.target.closest(".coach-card");
+            if (card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openCoachModal(Number(card.dataset.id)); }
+        });
+        $("post-listing").addEventListener("click", openPostModal);
+
+        // ---------- Modal ----------
+        let lastFocus = null;
+        function openModal(html, wide) {
+            lastFocus = document.activeElement;
+            $("modal").classList.toggle("wide", !!wide);
+            $("modal-body").innerHTML = html;
+            $("overlay").classList.add("open");
+            $("overlay").setAttribute("aria-hidden", "false");
+            $("modal").scrollTop = 0;
+            $("modal-close").focus();
+        }
+        function closeModal() {
+            $("overlay").classList.remove("open");
+            $("overlay").setAttribute("aria-hidden", "true");
+            if (lastFocus) lastFocus.focus();
+        }
+        $("modal-close").addEventListener("click", closeModal);
+        $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeModal(); });
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape" && $("overlay").classList.contains("open")) closeModal();
+        });
+
+        // --- Court details + demo booking calendar ---
+        let selectedHour = null;
+        let modalCourt = null;
+
+        function openCourtModal(id) {
+            const c = cache[id];
+            if (!c) return;
+            modalCourt = c;
+            selectedHour = null;
+            const directions = "https://www.google.com/maps/dir/?api=1&destination=" +
+                encodeURIComponent(hasSpot(c) ? c.lat + "," + c.lng : c.address);
+
+            const header =
+                '<h2 id="modal-title">' + esc(c.name) + '</h2>' +
+                '<p class="meta"><span class="chip ' + esc(c.sport) + '">' + esc(c.sport) + '</span>' +
+                (c.free ? '<span class="chip free">Free</span>' : '') +
+                settingChip(c) + ' ' + esc(c.area) + '</p>' +
+                '<dl class="facts" style="font-size:14px;margin-bottom:10px;">' +
+                    '<dt>Address</dt><dd>' + esc(c.address) + '</dd>' +
+                    '<dt>Courts</dt><dd>' + esc(c.court_count) + '</dd>' +
+                    (c.features ? '<dt>Notes</dt><dd>' + esc(c.features) + '</dd>' : '') +
+                    '<dt>Access</dt><dd>' + esc(c.access) + '</dd>' +
+                    '<dt>Run by</dt><dd>' + esc(c.operator || "") + '</dd>' +
+                '</dl>';
+            const links = '<p class="actions">' + bookButton(c, "big-btn") + ' <a class="btn ghost" href="' + directions + '" target="_blank" rel="noopener">Get directions &#8599;</a> ' +
+                siteLinks(c) + '</p>' +
+                '<p class="note">RallyHub connects you with courts; it doesn\'t take bookings. ' +
+                (c.free ? 'Open-play times are on the city\'s page.' : 'Times, booking and payment happen on ' + esc(hostOf(bookUrl(c)) || "the club's site") + '.') + '</p>' +
+                '<p class="note">Source: <a href="' + esc(c.source) + '" target="_blank" rel="noopener">' + esc(new URL(c.source).hostname) +
+                '</a> · checked ' + esc(c.last_verified) + '</p>';
+
+            if (c.free) {
+                openModal(header +
+                    '<div class="free-banner"><strong>Free public court.</strong> No booking needed: courts are first-come, ' +
+                    'first-served, so arrive early at busy times like weekend mornings. ' + esc(c.price_note) + '</div>' + links);
+                return;
+            }
+
+            openModal(header + priceTableHTML(c) + links);
+        }
+
+        function selectSlot(btn) {
+            selectedHour = Number(btn.dataset.hour);
+            document.querySelectorAll(".slot").forEach(s => s.classList.toggle("selected", s === btn));
+            $("book-form").classList.remove("hidden");
+            $("book-btn").disabled = false;
+            $("book-btn").textContent = "Book " + (btn.dataset.label || btn.textContent) + " (demo)";
+        }
+
+        async function loadSlots() {
+            const day = $("slot-date").value;
+            selectedHour = null;
+            $("book-btn").disabled = true;
+            $("book-btn").textContent = "Book this time (demo)";
+            $("book-form").classList.add("hidden");
+            $("book-msg").innerHTML = "";
+            if (!day) { $("slots").innerHTML = ""; return; }
+            $("slots").innerHTML = '<span class="note">Loading times...</span>';
+            try {
+                const res = await fetch("/api/courts/" + modalCourt.id + "/slots?date=" + encodeURIComponent(day));
+                const data = await res.json();
+                if (!res.ok) { $("slots").innerHTML = '<div class="error">' + esc(data.error || "Could not load times") + '</div>'; return; }
+                $("slots").innerHTML = data.slots.map(s =>
+                    '<button type="button" class="slot ' + (s.status === "booked" ? "booked" : "") + '" data-hour="' + s.hour + '" data-label="' + esc(s.label) + '"' +
+                    (s.status === "booked" ? ' disabled' : '') + '>' + esc(s.label) +
+                    (s.price_per_player != null ? '<small>' + money(s.price_per_player) + '/player' + (s.period === "peak" ? " · peak" : s.period ? " · off-peak" : "") + '</small>' : '') +
+                    '</button>'
+                ).join("");
+                // If the player already picked a time in the filters, preselect it when it's open.
+                const wanted = $("play-hour").value;
+                if (wanted !== "" && day === $("play-date").value) {
+                    const btn = document.querySelector('.slot[data-hour="' + wanted + '"]:not(.booked)');
+                    if (btn) selectSlot(btn);
+                }
+            } catch (err) {
+                $("slots").innerHTML = '<div class="error">Could not load times. Is the server running?</div>';
+            }
+        }
+
+        async function submitBooking() {
+            const name = $("book-name").value.trim();
+            if (!name) { $("book-msg").innerHTML = '<div class="error">Please enter your name.</div>'; return; }
+            if (selectedHour === null) return;
+            $("book-btn").disabled = true;
+            try {
+                const res = await fetch("/api/bookings", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ court_id: modalCourt.id, date: $("slot-date").value, hour: selectedHour, name: name })
+                });
+                const data = await res.json();
+                await loadSlots();
+                if (res.ok) {
+                    $("book-msg").innerHTML = '<div class="success">' + esc(data.message) + '</div>';
+                    toast("Demo booking confirmed");
+                    loadCourts();   // refresh map colors for the chosen time
+                } else {
+                    $("book-msg").innerHTML = '<div class="error">' + esc(data.error || "Booking failed") + '</div>';
+                }
+            } catch (err) {
+                $("book-msg").innerHTML = '<div class="error">Could not reach the server.</div>';
+                $("book-btn").disabled = false;
+            }
+        }
+
+        // --- Coach listing details ---
+        function openCoachModal(id) {
+            const c = coachCache[id];
+            if (!c) return;
+            const mine = !!myTokens[c.id];
+            const contact = c.contact
+                ? '<p><strong>Contact:</strong> ' + esc(c.contact) + '</p>'
+                : '<p class="note">This coach has not shared contact details. Send a request below.</p>';
+
+            openModal(
+                '<div class="coach-name" style="margin-bottom:10px;"><div class="avatar">' + esc(initials(c.name)) + '</div>' +
+                '<div><h2 id="modal-title">' + esc(c.name) + '</h2>' +
+                c.sports.map(s => '<span class="chip ' + esc(s) + '">' + esc(s) + '</span>').join("") +
+                (c.sample ? '<span class="chip sample">Sample</span>' : '') + '</div></div>' +
+                '<p class="price" style="margin:6px 0 12px;">' + money(c.rate) + '<small>/hr</small></p>' +
+                '<p>' + esc(c.bio) + '</p>' +
+                '<dl class="facts" style="font-size:14px;">' +
+                    '<dt>Experience</dt><dd>' + esc(c.years) + ' years coaching</dd>' +
+                    '<dt>Skill levels</dt><dd>' + esc(c.levels.join(", ")) + '</dd>' +
+                    '<dt>Teaches</dt><dd>' + esc(c.groups.join(", ")) + '</dd>' +
+                    '<dt>Lesson types</dt><dd>' + esc(c.formats.join(", ")) + '</dd>' +
+                    '<dt>Area</dt><dd>' + esc(c.area) + '</dd>' +
+                    '<dt>Listing</dt><dd>' + esc(postedText(c)) + '</dd>' +
+                '</dl>' + contact +
+                '<hr style="border:none;border-top:1px solid var(--line);margin:18px 0;">' +
+                '<h3 style="margin:0;">Request a lesson</h3>' +
+                '<div class="demo-banner">Demo only: this form does not send anything to the coach.</div>' +
+                '<div class="two">' +
+                    '<div class="form-row"><label for="lesson-name">Your name</label><input type="text" id="lesson-name"></div>' +
+                    '<div class="form-row"><label for="lesson-level">Your level</label><select id="lesson-level">' +
+                        c.levels.map(l => '<option>' + esc(l) + '</option>').join("") + '</select></div>' +
+                '</div>' +
+                '<div class="form-row"><label for="lesson-msg">Message (optional)</label><textarea id="lesson-msg" rows="3" placeholder="What would you like to work on?"></textarea></div>' +
+                '<div class="actions"><button type="button" id="lesson-send">Send request (demo)</button>' +
+                (mine ? '<button type="button" class="danger" id="delete-listing">Remove my listing</button>' : '') + '</div>' +
+                '<div id="lesson-out"></div>'
+            );
+
+            $("lesson-send").addEventListener("click", () => {
+                const name = $("lesson-name").value.trim();
+                if (!name) { $("lesson-out").innerHTML = '<div class="error">Please enter your name.</div>'; return; }
+                $("lesson-out").innerHTML = '<div class="success">Thanks, ' + esc(name) + '! In the real RallyHub, ' +
+                    esc(c.name) + ' would receive your request for a ' + esc($("lesson-level").value.toLowerCase()) +
+                    ' lesson. Nothing was sent in this demo.</div>';
+                $("lesson-send").disabled = true;
+                toast("Demo lesson request created");
+            });
+
+            if (mine) $("delete-listing").addEventListener("click", async () => {
+                const res = await fetch("/api/coaches/" + c.id, { method: "DELETE", headers: { "X-Edit-Token": myTokens[c.id] } });
+                if (res.ok) {
+                    delete myTokens[c.id];
+                    writeStore("rallyhub-coach-tokens", myTokens);
+                    closeModal();
+                    toast("Your listing was removed");
+                    loadCoaches();
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    $("lesson-out").innerHTML = '<div class="error">' + esc(data.error || "Could not remove the listing.") + '</div>';
+                }
+            });
+        }
+
+        // --- Post a coaching listing (marketplace) ---
+        function checkboxes(name, items) {
+            return '<div class="checks">' + items.map(i =>
+                '<label><input type="checkbox" name="' + name + '" value="' + esc(i) + '"> ' + esc(i) + '</label>').join("") + '</div>';
+        }
+
+        function readPostForm() {
+            const checked = name => [...document.querySelectorAll('input[name="' + name + '"]:checked')].map(x => x.value);
+            return {
+                name: $("p-name").value.trim(),
+                sports: checked("p-sports"),
+                rate: $("p-rate").value === "" ? "" : Number($("p-rate").value),
+                years: $("p-years").value === "" ? "" : Number($("p-years").value),
+                levels: checked("p-levels"),
+                groups: checked("p-groups"),
+                formats: checked("p-formats"),
+                area: $("p-area").value,
+                bio: $("p-bio").value.trim(),
+                contact: $("p-contact").value.trim(),
+                sample: false,
+                posted: null
+            };
+        }
+
+        function updatePreview() {
+            $("preview").innerHTML = coachCardHTML(readPostForm(), true);
+            $("bio-count").textContent = $("p-bio").value.trim().length + " / 500";
+        }
+
+        function openPostModal() {
+            openModal(
+                '<h2 id="modal-title">Post your coaching listing</h2>' +
+                '<p class="note" style="margin-top:0;">Free for coaches. Players across Austin can find you by sport, level, rate, and who you teach.</p>' +
+                '<div class="post-layout">' +
+                '<form id="post-form" onsubmit="return false;">' +
+                    '<div class="two">' +
+                        '<div class="form-row"><label for="p-name">Your name</label><input type="text" id="p-name" maxlength="60"></div>' +
+                        '<div class="form-row"><label for="p-area">Area you coach in</label><select id="p-area"><option value="">Choose an area</option>' +
+                            OPTIONS.areas.map(a => '<option>' + esc(a) + '</option>').join("") + '</select></div>' +
+                    '</div>' +
+                    '<div class="form-row"><span>Sports you coach</span>' + checkboxes("p-sports", OPTIONS.sports) + '</div>' +
+                    '<div class="two">' +
+                        '<div class="form-row"><label for="p-rate">Hourly rate ($)</label><input type="number" id="p-rate" min="10" max="500" step="5" placeholder="e.g. 60"></div>' +
+                        '<div class="form-row"><label for="p-years">Years of coaching experience</label><input type="number" id="p-years" min="0" max="60" step="1" placeholder="e.g. 5"></div>' +
+                    '</div>' +
+                    '<div class="form-row"><span>Skill levels you teach</span>' + checkboxes("p-levels", OPTIONS.levels) + '</div>' +
+                    '<div class="form-row"><span>Who you teach</span>' + checkboxes("p-groups", OPTIONS.groups) + '</div>' +
+                    '<div class="form-row"><span>Lesson types</span>' + checkboxes("p-formats", OPTIONS.formats) + '</div>' +
+                    '<div class="form-row"><label for="p-bio">About you and your coaching</label>' +
+                        '<textarea id="p-bio" rows="4" maxlength="500" placeholder="Certifications, playing background, what makes your lessons different..."></textarea>' +
+                        '<div class="counter" id="bio-count">0 / 500</div></div>' +
+                    '<div class="form-row"><label for="p-contact">Contact (optional, shown publicly)</label>' +
+                        '<input type="text" id="p-contact" maxlength="80" placeholder="Email, phone, or Instagram"></div>' +
+                    '<button type="button" class="big-btn" id="p-submit">Publish listing</button>' +
+                    '<div id="p-out"></div>' +
+                '</form>' +
+                '<div class="preview-col"><h3>Live preview</h3><div id="preview"></div></div>' +
+                '</div>',
+                true
+            );
+            $("post-form").addEventListener("input", () => { $("p-out").innerHTML = ""; updatePreview(); });
+            $("post-form").addEventListener("change", updatePreview);
+            $("p-submit").addEventListener("click", submitListing);
+            updatePreview();
+            $("p-name").focus();
+        }
+
+        async function submitListing() {
+            const listing = readPostForm();
+            $("p-submit").disabled = true;
+            try {
+                const res = await fetch("/api/coaches", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(listing)
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    myTokens[data.coach.id] = data.token;
+                    writeStore("rallyhub-coach-tokens", myTokens);
+                    closeModal();
+                    toast("Your listing is live!");
+                    $("csort").value = "newest";
+                    loadCoaches();
+                } else {
+                    $("p-out").innerHTML = '<div class="error"><strong>Please fix the following:</strong><ul>' +
+                        (data.errors || ["Something went wrong."]).map(e => '<li>' + esc(e) + '</li>').join("") + '</ul></div>';
+                    $("p-submit").disabled = false;
+                }
+            } catch (err) {
+                $("p-out").innerHTML = '<div class="error">Could not reach the server.</div>';
+                $("p-submit").disabled = false;
+            }
+        }
+
+
+
+        // ---------- Location bar ----------
+        function showLocation() {
+            $("loc-status").innerHTML = myLoc
+                ? "Showing distances from <strong>" + esc(myLoc.label) + "</strong>"
+                : "Add your location to see how far each court is.";
+            $("loc-clear").classList.toggle("hidden", !myLoc);
+        }
+        function setLocation(loc) {
+            myLoc = loc;
+            if (loc) writeStore("rallyhub-location", loc); else localStorage.removeItem("rallyhub-location");
+            showLocation();
+            renderCourts();
+            if (!$("view-favorites").classList.contains("hidden")) renderFavorites();
+            if (!$("view-deals").classList.contains("hidden")) renderDeals();
+        }
+        $("loc-form").addEventListener("submit", async () => {
+            const q = $("loc-input").value.trim();
+            if (q.length < 3) { toast("Type an address, neighborhood, or ZIP code."); return; }
+            $("loc-set").disabled = true;
+            $("loc-status").textContent = "Finding " + q + "...";
+            try {
+                const res = await fetch("/api/geocode?q=" + encodeURIComponent(q));
+                const data = await res.json();
+                if (!res.ok) { toast(data.error); showLocation(); return; }
+                setLocation(data);
+                if ($("sort").value !== "nearest") { $("sort").value = "nearest"; renderCourts(); }
+                toast("Location set: " + data.label);
+            } catch (err) {
+                toast("Couldn't reach the server.");
+                showLocation();
+            } finally {
+                $("loc-set").disabled = false;
+            }
+        });
+        $("loc-gps").addEventListener("click", () => {
+            if (!navigator.geolocation) { toast("Your browser can't share your location. Type it instead."); return; }
+            $("loc-status").textContent = "Asking your browser for your location...";
+            navigator.geolocation.getCurrentPosition(
+                pos => {
+                    setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "your current location" });
+                    $("sort").value = "nearest";
+                    renderCourts();
+                },
+                () => { toast("Location wasn't shared. Type an address or ZIP instead."); showLocation(); },
+                { timeout: 10000 }
+            );
+        });
+        $("loc-clear").addEventListener("click", () => {
+            $("loc-input").value = "";
+            if ($("sort").value === "nearest") $("sort").value = "price_low";
+            setLocation(null);
+        });
+
+        // ---------- Favorites ----------
+        let allCourts = [];
+        async function loadAllCourts() {
+            try {
+                allCourts = await (await fetch("/api/courts?sort=name")).json();
+                allCourts.forEach(c => { if (!cache[c.id]) cache[c.id] = c; });
+            } catch (err) { allCourts = []; }
+        }
+        async function renderFavorites() {
+            if (!allCourts.length) await loadAllCourts();
+            let list = allCourts.filter(c => favs.has(c.id));
+            if (myLoc) list = byDistance(list);
+            const basis = $("basis").value;
+            const key = basis === "player" ? "price_per_player" : "price_per_court";
+            $("fav-sub").textContent = list.length
+                ? list.length + (list.length === 1 ? " favorite court" : " favorite courts") + (myLoc ? ", nearest first." : ". Add your location to sort by distance.")
+                : "Tap the heart on any court to keep it here.";
+            $("fav-results").innerHTML = list.length
+                ? list.map(c => courtCardHTML(c, key, basis, null, false)).join("")
+                : '<div class="panel fav-empty"><div class="big-heart">&#9825;</div><h3>No favorites yet</h3>' +
+                  '<p class="note">Tap the heart on a court and it shows up here, so you never have to search for it again.</p></div>';
+            loadFavDeals(list);
+        }
+        async function loadFavDeals(list) {
+            if (!list.length) { $("fav-deals-wrap").classList.add("hidden"); return; }
+            try {
+                const data = await (await fetch("/api/deals?date=week&sort=time")).json();
+                const ids = new Set(list.map(c => c.id));
+                const mine = data.deals.filter(d => ids.has(d.court_id)).slice(0, 12);
+                $("fav-deals-wrap").classList.toggle("hidden", !mine.length);
+                $("fav-deals").innerHTML = mine.map(d => dealCardHTML(d, true)).join("");
+                mine.forEach(d => { dealCache[d.id] = d; });
+            } catch (err) { $("fav-deals-wrap").classList.add("hidden"); }
+        }
+        $("fav-browse").addEventListener("click", () => showTab("courts"));
+
+        // ---------- Deals ----------
+        const dealCache = {};
+        let dealDay = todayStr();
+        let lastDeals = [];
+        let dealTimer = null;
+
+        function dealStart(d) {
+            const [y, m, day] = d.date.split("-").map(Number);
+            return new Date(y, m - 1, day, d.hour);
+        }
+        function startsIn(d) {
+            const mins = Math.round((dealStart(d) - new Date()) / 60000);
+            if (mins <= 0) return "starting now";
+            const h = Math.floor(mins / 60), m = mins % 60;
+            return "starts in " + (h ? h + "h " : "") + m + "m";
+        }
+        function dayLabel(iso, long) {
+            const [y, m, d] = iso.split("-").map(Number);
+            const dt = new Date(y, m - 1, d);
+            if (iso === todayStr()) return "Today";
+            return dt.toLocaleDateString("en-US", long ? { weekday: "long", month: "short", day: "numeric" } : { weekday: "short" });
+        }
+        function dealCardHTML(d, showDate) {
+            const players = Number($("deal-players").value);
+            const spotsText = d.kind === "court"
+                ? (d.spots_left === 1 ? "Only 1 court left" : d.spots_left + " courts left")
+                : (d.spots_left <= 2 ? "Only " + d.spots_left + " spot" + (d.spots_left === 1 ? "" : "s") + " left" : d.spots_left + " spots left");
+            const fav = favs.has(d.court_id);
+            return '<div class="deal-card' + (d.hot ? " hot" : "") + '">' +
+                '<div class="deal-top">' +
+                    '<div class="deal-time">' + esc(d.time) + '<small>' + (showDate ? dayLabel(d.date, true) + " · " : "") + d.minutes + ' min</small></div>' +
+                    '<div class="off-badge">' + d.discount + '%<br><span style="font-size:11px">OFF</span></div>' +
+                '</div>' +
+                '<div>' +
+                    '<span class="chip ' + esc(d.sport) + '">' + esc(d.sport) + '</span>' +
+                    '<span class="chip kind">' + (d.kind === "court" ? "Court time" : "Class") + '</span>' +
+                    (d.sample ? '<span class="chip sample">Sample</span>' : '<span class="chip posted">Posted by ' + esc(d.posted_by) + '</span>') +
+                    wxChip(d.date, d.hour, d.setting) +
+                    (d.flash ? '<span class="chip flash" data-start="' + d.id + '">Flash · ' + startsIn(d) + '</span>' : (d.hot ? '<span class="chip hotchip">Hot deal</span>' : '')) +
+                '</div>' +
+                '<h3 class="deal-title">' + esc(d.title) + '</h3>' +
+                '<p class="deal-meta">' + esc(d.venue) + ' · ' + esc(d.area) +
+                    (d.coach ? '<br>Coach: ' + esc(d.coach.name) : '') +
+                    (distLabel(d) ? '<br><strong>' + distLabel(d) + '</strong>' : '') +
+                '</p>' +
+                '<div><span class="chip spots">' + spotsText + '</span></div>' +
+                '<button type="button" class="heart deal-heart ' + (fav ? "on" : "") + '" data-fav="' + d.court_id + '" aria-label="' + (fav ? "Remove venue from favorites" : "Add venue to favorites") + '" aria-pressed="' + fav + '">' + (fav ? "&#9829;" : "&#9825;") + '</button>' +
+                '<div class="deal-bottom">' +
+                    '<div class="deal-price">$' + d.price + '<s>$' + d.regular + '</s><small>per player' + (players > 1 ? " · $" + (d.price * players) + " for " + players : "") + '</small></div>' +
+                    '<button type="button" class="big-btn grab" data-deal="' + d.id + '">See deal</button>' +
+                '</div>' +
+            '</div>';
+        }
+
+        function dealParams() {
+            const p = new URLSearchParams();
+            p.set("date", dealDay);
+            p.set("sport", $("deal-sport-pills").dataset.value);
+            p.set("kind", $("deal-kind-pills").dataset.value);
+            p.set("when", $("deal-when").value);
+            p.set("players", $("deal-players").value);
+            p.set("sort", $("deal-sort").value === "nearest" ? "discount" : $("deal-sort").value);
+            if (Number($("deal-max").value) < 50) p.set("max_price", $("deal-max").value);
+            if ($("deal-posted-only").checked) p.set("posted_only", "1");
+            return p;
+        }
+        function updateDealMaxLabel() {
+            const v = Number($("deal-max").value);
+            $("deal-max-label").textContent = v >= 50 ? "Any" : "$" + v;
+        }
+        function renderDealDates(days) {
+            $("deal-dates").innerHTML = days.map(iso => {
+                const d = Number(iso.split("-")[2]);
+                return '<button type="button" class="date-btn' + (iso === dealDay ? " active" : "") + '" data-day="' + iso + '">' +
+                    '<small>' + dayLabel(iso) + '</small><b>' + d + '</b></button>';
+            }).join("");
+        }
+        async function loadDeals() {
+            try {
+                const data = await (await fetch("/api/deals?" + dealParams().toString())).json();
+                dealDay = data.date;
+                renderDealDates(data.days);
+                lastDeals = data.deals;
+                lastDeals.forEach(d => { dealCache[d.id] = d; });
+            } catch (err) {
+                $("deal-results").innerHTML = '<div class="panel empty" style="grid-column:1/-1;">Could not load deals. Is the server running?</div>';
+                return;
+            }
+            renderDeals();
+            loadSpotlight();
+        }
+        function renderDeals() {
+            let list = withinMiles(lastDeals, Number($("deal-dist").value));
+            if ($("deal-sort").value === "nearest" && myLoc) list = byDistance(list);
+            const hot = list.filter(d => d.hot).length;
+            $("deal-count").textContent = list.length + (list.length === 1 ? " deal" : " deals") + " " +
+                (dealDay === todayStr() ? "left today" : "on " + dayLabel(dealDay, true)) + (hot ? " (" + hot + " hot)" : "");
+            $("deal-results").innerHTML = list.length
+                ? list.map(d => dealCardHTML(d, false)).join("")
+                : '<div class="panel empty" style="grid-column:1/-1;">No deals match. Try another day or loosen the filters.</div>';
+        }
+        async function loadSpotlight() {
+            try {
+                const data = await (await fetch("/api/deals?date=" + dealDay + "&sport=Padel&sort=price")).json();
+                const best = data.deals[0];
+                $("padel-spotlight").innerHTML = best
+                    ? '<div class="label">Cheapest padel ' + (dealDay === todayStr() ? "today" : dayLabel(dealDay, true)) + '</div>' +
+                      '<div class="big">$' + best.price + '<span style="font-size:15px;color:#c9d5f0"> / player</span></div>' +
+                      '<div class="where">' + esc(best.time) + ' at ' + esc(best.venue) + ' · ' + best.discount + '% off</div>'
+                    : '<div class="label">Cheapest padel</div><div class="where">No padel deals left for this day. Try tomorrow.</div>';
+            } catch (err) { $("padel-spotlight").innerHTML = ""; }
+        }
+
+        setupPills("deal-sport-pills", loadDeals);
+        setupPills("deal-kind-pills", loadDeals);
+        $("deal-filters").addEventListener("input", () => {
+            updateDealMaxLabel();
+            clearTimeout(dealTimer);
+            dealTimer = setTimeout(loadDeals, 200);
+        });
+        $("deal-dist").addEventListener("change", renderDeals);
+        $("deal-dates").addEventListener("click", e => {
+            const btn = e.target.closest(".date-btn");
+            if (!btn) return;
+            dealDay = btn.dataset.day;
+            loadDeals();
+        });
+        function dealGridClick(e) {
+            const grab = e.target.closest(".grab");
+            const heart = e.target.closest("[data-fav]");
+            if (grab) openDealModal(grab.dataset.deal);
+            if (heart) toggleFav(Number(heart.dataset.fav));
+        }
+        $("deal-results").addEventListener("click", dealGridClick);
+        $("fav-deals").addEventListener("click", dealGridClick);
+        // Keep the flash-deal countdowns ticking
+        setInterval(() => {
+            document.querySelectorAll(".chip.flash[data-start]").forEach(el => {
+                const d = dealCache[el.dataset.start];
+                if (d) el.textContent = "Flash · " + startsIn(d);
+            });
+        }, 30000);
+
+        function openDealModal(id) {
+            const d = dealCache[id];
+            if (!d) return;
+            const players = Number($("deal-players").value);
+            openModal(
+                '<h2 id="modal-title">' + esc(d.title) + '</h2>' +
+                '<p class="meta" style="margin-bottom:6px;">' +
+                    '<span class="chip ' + esc(d.sport) + '">' + esc(d.sport) + '</span>' +
+                    '<span class="chip off-badge" style="display:inline-block;padding:3px 10px;font-size:12px;">' + d.discount + '% off</span><br>' +
+                    dayLabel(d.date, true) + ' at ' + esc(d.time) + ' · ' + d.minutes + ' min<br>' +
+                    esc(d.venue) + ' · ' + esc(d.address) +
+                    (d.coach ? '<br>Coach: ' + esc(d.coach.name) : '') +
+                    (distLabel(d) ? '<br>' + distLabel(d) : '') +
+                '</p>' +
+                (wxText(d.date, d.hour) ? '<p class="wx-line">Forecast: ' + wxText(d.date, d.hour, d.setting) + '</p>' : '') +
+                (!d.sample ? '<p class="note">Posted by ' + esc(d.posted_by) + (d.contact ? ' · Contact: ' + esc(d.contact) : '') + '</p>' : '') +
+                dealLinkHTML(d) +
+                (d.post_id && dealTokens[d.post_id] ? '<p style="margin-top:14px;"><button type="button" class="danger" id="remove-deal">Remove my deal</button></p>' : '')
+            );
+            if ($("remove-deal")) $("remove-deal").addEventListener("click", async () => {
+                if (!confirm("Remove this deal? Players won't see it anymore.")) return;
+                const res = await fetch("/api/deals/post/" + d.post_id, { method: "DELETE", headers: { "X-Edit-Token": dealTokens[d.post_id] } });
+                if (res.ok) {
+                    delete dealTokens[d.post_id];
+                    writeStore("rallyhub-deal-tokens", dealTokens);
+                    closeModal();
+                    toast("Your deal was removed");
+                    loadDeals();
+                } else {
+                    toast((await res.json()).error || "Couldn't remove the deal.");
+                }
+            });
+        }
+
+        function dealLinkHTML(d) {
+            const court = cache[d.court_id] || {};
+            const contactUrl = /^https?:\/\//.test(d.contact || "") ? d.contact : "";
+            const url = contactUrl || bookUrl(court);
+            const where = hostOf(url) || "the club's site";
+            const players = Number($("deal-players").value);
+            const total = '<p class="claim-total">' + players + ' player' + (players > 1 ? "s" : "") + ': <strong>$' + (d.price * players) + '</strong> ' +
+                '<span class="note">instead of $' + (Math.round(d.regular * players * 100) / 100) + '</span></p>';
+            if (d.sample) {
+                return total + '<div class="demo-banner">Sample deal: this is an example of what clubs could post on RallyHub. ' +
+                    esc(d.venue) + ' isn\'t offering it.' +
+                    (d.sample_price ? ' The regular price is also an example, since this club doesn\'t publish prices.' : ' The regular price is the club\'s real published price.') + '</div>' +
+                    (url ? '<p><a class="btn ghost" href="' + esc(url) + '" target="_blank" rel="noopener">See ' + esc(d.venue) + ' on ' + esc(where) + ' &#8599;</a></p>' : '');
+            }
+            return total + '<p class="note">RallyHub doesn\'t take bookings. Book this deal directly with ' + esc(d.posted_by) +
+                ' and mention you found it on RallyHub.</p>' +
+                (url ? '<p><a class="btn big-btn" href="' + esc(url) + '" target="_blank" rel="noopener">Book on ' + esc(where) + ' &#8599;</a></p>' : '') +
+                (d.contact && !contactUrl ? '<p class="note">Contact: ' + esc(d.contact) + '</p>' : '');
+        }
+
+
+        // ---------- Weather (Open-Meteo forecast via /api/weather) ----------
+        let weather = null;
+        const WX = [
+            [0, "☀", "Clear"], [1, "\u{1F324}", "Mostly clear"], [2, "⛅", "Partly cloudy"], [3, "☁", "Cloudy"],
+            [48, "\u{1F32B}", "Fog"], [57, "\u{1F326}", "Drizzle"], [67, "\u{1F327}", "Rain"], [77, "❄", "Snow"],
+            [82, "\u{1F327}", "Showers"], [86, "❄", "Snow showers"], [99, "⛈", "Thunderstorms"]
+        ];
+        function wxLook(code) { return WX.find(w => code <= w[0]) || WX[WX.length - 1]; }
+        function wxAt(dateStr, hour) {
+            if (!weather || !dateStr || hour === "" || hour == null) return null;
+            return weather.hours[dateStr + "T" + String(hour).padStart(2, "0")] || null;
+        }
+        // What's wrong with the weather for playing outside, or "" if it's fine.
+        function wxProblem(w) {
+            if (!w) return "";
+            if (w.code >= 95) return "Storms likely";
+            if (w.rain >= 50) return "Rain likely";
+            if (w.feels >= 95) return "Very hot";
+            if (w.feels <= 40) return "Cold";
+            return "";
+        }
+        function wxText(dateStr, hour, setting) {
+            const w = wxAt(dateStr, hour);
+            if (!w) return "";
+            const look = wxLook(w.code);
+            const problem = wxProblem(w);
+            let text = look[1] + " " + w.temp + "°F, " + look[2].toLowerCase() + ", " + w.rain + "% rain";
+            if (problem && setting === "indoor") text += ' · <span>' + problem + " outside, but this one's indoors</span>";
+            else if (problem) text += ' · <span class="bad">' + problem + "</span>";
+            return text;
+        }
+        function wxChip(dateStr, hour, setting) {
+            const w = wxAt(dateStr, hour);
+            if (!w) return "";
+            const problem = wxProblem(w);
+            if (setting === "indoor") return problem ? '<span class="chip wx good">Indoor: ' + problem.toLowerCase() + ' outside</span>' : "";
+            return '<span class="chip wx' + (problem ? " bad" : "") + '" title="' + wxLook(w.code)[2] + ", feels like " + w.feels + '°F">' +
+                wxLook(w.code)[1] + " " + w.temp + "°F" + (w.rain >= 20 ? " · " + w.rain + "% rain" : "") + (problem ? " · " + problem : "") + '</span>';
+        }
+        function courtWxChip(c) {
+            if (!$("play-date") || !$("play-date").value || $("play-hour").value === "") return "";
+            return wxChip($("play-date").value, Number($("play-hour").value), c.setting);
+        }
+        function renderWxLine() {
+            const el = $("wx-line");
+            if (!el) return;
+            const d = $("play-date").value, h = $("play-hour").value;
+            if (!weather) { el.textContent = ""; return; }
+            if (!d || h === "") { el.textContent = "Pick a date and time to see the weather forecast for outdoor courts."; return; }
+            const t = wxText(d, Number(h));
+            el.innerHTML = t ? "Forecast for " + dayLabel(d, true) + " at " + hourLabel(Number(h)) + ": " + t
+                             : "No forecast yet for that time (forecasts cover the next 7 days).";
+        }
+        async function loadWeather() {
+            try {
+                const res = await fetch("/api/weather");
+                if (!res.ok) return;
+                weather = await res.json();
+                const look = wxLook(weather.now.code);
+                $("wx-now").textContent = look[1] + " Austin " + weather.now.temp + "°F";
+                $("wx-now").title = "Austin right now: " + look[2];
+                $("wx-now").classList.remove("hidden");
+                renderCourts();
+                if (!$("view-deals").classList.contains("hidden")) renderDeals();
+            } catch (err) { /* weather is a nice-to-have */ }
+        }
+
+        // ---------- Post a deal (clubs and coaches) ----------
+        const dealTokens = readStore("rallyhub-deal-tokens", {});
+        async function openPostDealModal() {
+            if (!allCourts.length) await loadAllCourts();
+            const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + i);
+                return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); });
+            const venues = ["Padel", "Pickleball", "Tennis"].map(sp =>
+                '<optgroup label="' + sp + '">' + allCourts.filter(c => c.sport === sp)
+                    .sort((a, b) => (a.free - b.free) || a.name.localeCompare(b.name))
+                    .map(c => '<option value="' + c.id + '" data-sport="' + sp + '">' + esc(c.name) + (c.free ? " (public)" : "") + '</option>').join("") +
+                '</optgroup>').join("");
+            openModal(
+                '<h2 id="modal-title">Post a deal</h2>' +
+                '<p class="note" style="margin-top:0;">Free for clubs and coaches. Fill a quiet court or the last spots in a class. Players book through your link, and anyone with a matching deal alert hears about it.</p>' +
+                '<div class="form-row"><span>What are you offering?</span><div class="checks">' +
+                    '<label><input type="radio" name="d-kind" value="court" checked> Court time</label>' +
+                    '<label><input type="radio" name="d-kind" value="class"> Class or clinic</label></div></div>' +
+                '<div class="two">' +
+                    '<div class="form-row"><label for="d-court">Club or court</label><select id="d-court">' + venues + '</select></div>' +
+                    '<div class="form-row" id="d-sport-row"><label for="d-sport">Sport</label><select id="d-sport">' +
+                        ["Padel", "Pickleball", "Tennis"].map(x => '<option>' + x + '</option>').join("") + '</select></div>' +
+                '</div>' +
+                '<div class="form-row hidden" id="d-title-row"><label for="d-title">Class name</label><input type="text" id="d-title" maxlength="70" placeholder="Intro to padel clinic"></div>' +
+                '<div class="two">' +
+                    '<div class="form-row"><label for="d-date">Date</label><select id="d-date">' +
+                        days.map(d => '<option value="' + d + '">' + dayLabel(d, true) + '</option>').join("") + '</select></div>' +
+                    '<div class="form-row"><label for="d-hour">Start time</label><select id="d-hour">' +
+                        [...Array(15)].map((_, i) => '<option value="' + (i + 7) + '">' + hourLabel(i + 7) + '</option>').join("") + '</select></div>' +
+                '</div>' +
+                '<div class="two">' +
+                    '<div class="form-row"><label for="d-minutes">Length</label><select id="d-minutes"><option value="60">60 min</option><option value="90" selected>90 min</option><option value="120">120 min</option></select></div>' +
+                    '<div class="form-row"><label for="d-spots" id="d-spots-label">Courts available</label><input type="number" id="d-spots" min="1" max="20" value="1"></div>' +
+                '</div>' +
+                '<div class="two">' +
+                    '<div class="form-row"><label for="d-regular">Regular price per player ($)</label><input type="number" id="d-regular" min="5" max="300" placeholder="30"></div>' +
+                    '<div class="form-row"><label for="d-price">Deal price per player ($) <span class="pct-preview" id="d-pct"></span></label><input type="number" id="d-price" min="1" placeholder="18"></div>' +
+                '</div>' +
+                '<div class="two">' +
+                    '<div class="form-row"><label for="d-by">Posted by (club or coach name)</label><input type="text" id="d-by" maxlength="60"></div>' +
+                    '<div class="form-row"><label for="d-contact">Booking link (where players book this deal)</label><input type="text" id="d-contact" maxlength="80"></div>' +
+                '</div>' +
+                '<button type="button" class="big-btn" id="d-submit">Post deal</button>' +
+                '<div id="d-out"></div>'
+            );
+            const kind = () => document.querySelector('input[name="d-kind"]:checked').value;
+            const sync = () => {
+                const isClass = kind() === "class";
+                $("d-title-row").classList.toggle("hidden", !isClass);
+                $("d-sport").disabled = !isClass;
+                if (!isClass) $("d-sport").value = $("d-court").selectedOptions[0].dataset.sport;
+                $("d-spots-label").textContent = isClass ? "Spots open (players)" : "Courts available";
+            };
+            const pct = () => {
+                const r = Number($("d-regular").value), pr = Number($("d-price").value);
+                $("d-pct").textContent = r > 0 && pr > 0 && pr < r ? Math.round((1 - pr / r) * 100) + "% off" : "";
+            };
+            document.querySelectorAll('input[name="d-kind"]').forEach(r => r.addEventListener("change", sync));
+            $("d-court").addEventListener("change", sync);
+            $("d-regular").addEventListener("input", pct);
+            $("d-price").addEventListener("input", pct);
+            sync();
+            $("d-submit").addEventListener("click", async () => {
+                $("d-submit").disabled = true;
+                const body = {
+                    kind: kind(), court_id: Number($("d-court").value), sport: $("d-sport").value,
+                    title: $("d-title").value, date: $("d-date").value, hour: Number($("d-hour").value),
+                    minutes: Number($("d-minutes").value), spots: Number($("d-spots").value),
+                    regular: $("d-regular").value, price: $("d-price").value,
+                    posted_by: $("d-by").value, contact: $("d-contact").value
+                };
+                try {
+                    const res = await fetch("/api/deals/post", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+                    const data = await res.json();
+                    if (res.ok) {
+                        dealTokens[data.deal.post_id] = data.token;
+                        writeStore("rallyhub-deal-tokens", dealTokens);
+                        closeModal();
+                        toast("Your deal is live!");
+                        dealDay = data.deal.date;
+                        showTab("deals");
+                        checkAlerts();
+                    } else {
+                        $("d-out").innerHTML = '<div class="error"><strong>Please fix the following:</strong><ul>' +
+                            (data.errors || ["Something went wrong."]).map(e => '<li>' + esc(e) + '</li>').join("") + '</ul></div>';
+                        $("d-submit").disabled = false;
+                    }
+                } catch (err) {
+                    $("d-out").innerHTML = '<div class="error">Could not reach the server.</div>';
+                    $("d-submit").disabled = false;
+                }
+            });
+        }
+        $("post-deal").addEventListener("click", openPostDealModal);
+        $("deal-posted-only").addEventListener("change", loadDeals);
+
+        // ---------- Deal alerts ----------
+        // Saved in this browser. The page checks for new matching deals when it
+        // loads and every 2 minutes while it's open, and can show a browser notification.
+        let alerts = readStore("rallyhub-alerts", []);
+        let seenDeals = new Set(readStore("rallyhub-alert-seen", []));
+        let notifiedDeals = new Set(readStore("rallyhub-alert-notified", []));
+        let alertMatches = {};     // alert id -> matching deals
+
+        function alertMatchesDeal(a, d) {
+            if (a.sport !== "All" && d.sport !== a.sport) return false;
+            if (a.kind !== "any" && d.kind !== a.kind) return false;
+            if (a.maxPrice && d.price > a.maxPrice) return false;
+            if (a.minDiscount && d.discount < a.minDiscount) return false;
+            if (a.when === "morning" && d.hour >= 12) return false;
+            if (a.when === "afternoon" && (d.hour < 12 || d.hour >= 17)) return false;
+            if (a.when === "evening" && d.hour < 17) return false;
+            if (a.maxMiles) { const m = milesTo(d); if (m == null || m > a.maxMiles) return false; }
+            return true;
+        }
+        function alertSummary(a) {
+            const parts = [a.sport === "All" ? "Any sport" : a.sport,
+                a.kind === "court" ? "court time" : a.kind === "class" ? "classes" : "courts or classes"];
+            if (a.maxPrice) parts.push("$" + a.maxPrice + " or less");
+            if (a.minDiscount) parts.push(a.minDiscount + "%+ off");
+            if (a.when !== "any") parts.push(a.when);
+            if (a.maxMiles) parts.push("within " + a.maxMiles + " mi");
+            return parts.join(" · ");
+        }
+        async function checkAlerts() {
+            if (!alerts.length) { alertMatches = {}; updateAlertBadge(); return; }
+            try {
+                const data = await (await fetch("/api/deals?date=week&sort=time")).json();
+                data.deals.forEach(d => { dealCache[d.id] = d; });
+                alertMatches = {};
+                alerts.forEach(a => { alertMatches[a.id] = data.deals.filter(d => alertMatchesDeal(a, d)); });
+            } catch (err) { return; }
+            const fresh = allAlertMatches().filter(d => !seenDeals.has(d.id));
+            updateAlertBadge(fresh.length);
+            const toNotify = fresh.filter(d => !notifiedDeals.has(d.id));
+            if (toNotify.length) {
+                toNotify.forEach(d => notifiedDeals.add(d.id));
+                writeStore("rallyhub-alert-notified", [...notifiedDeals].slice(-500));
+                $("alert-btn").classList.remove("ring"); void $("alert-btn").offsetWidth; $("alert-btn").classList.add("ring");
+                const best = toNotify.reduce((a, b) => (b.discount > a.discount ? b : a));
+                const msg = toNotify.length + (toNotify.length === 1 ? " new deal matches" : " new deals match") + " your alerts. Best: " +
+                    best.sport + " " + best.time + " at " + best.venue + ", $" + best.price + " (" + best.discount + "% off)";
+                if ("Notification" in window && Notification.permission === "granted") {
+                    const n = new Notification("RallyHub deal alert", { body: msg, icon: "/static/favicon.svg", tag: "rallyhub-deals" });
+                    n.onclick = () => { window.focus(); openAlertsModal(); };
+                } else {
+                    toast(msg);
+                }
+            }
+        }
+        function allAlertMatches() {
+            const byId = {};
+            Object.values(alertMatches).flat().forEach(d => { byId[d.id] = d; });
+            return Object.values(byId).sort((a, b) => (a.date + String(a.hour).padStart(2, "0")).localeCompare(b.date + String(b.hour).padStart(2, "0")));
+        }
+        function updateAlertBadge(n) {
+            if (n == null) n = allAlertMatches().filter(d => !seenDeals.has(d.id)).length;
+            $("alert-count").textContent = n;
+            $("alert-count").classList.toggle("hidden", !n);
+        }
+        function openAlertsModal() {
+            const matches = allAlertMatches();
+            const newIds = new Set(matches.filter(d => !seenDeals.has(d.id)).map(d => d.id));
+            const canNotify = "Notification" in window;
+            openModal(
+                '<h2 id="modal-title">Deal alerts</h2>' +
+                '<p class="note" style="margin-top:0;">Tell us what you\'re looking for and we\'ll flag every matching deal. ' +
+                    'Alerts are saved in this browser, and we check for new deals while RallyHub is open.' +
+                    (canNotify ? ' Turn on notifications to get a pop-up even when this tab is in the background.' : '') + '</p>' +
+                (alerts.length
+                    ? '<div class="alert-list">' + alerts.map(a =>
+                        '<div class="alert-row"><span>' + esc(alertSummary(a)) + '</span>' +
+                        '<span><span class="count">' + (alertMatches[a.id] || []).length + ' match' + ((alertMatches[a.id] || []).length === 1 ? "" : "es") + '</span> ' +
+                        '<button type="button" class="ghost" data-del-alert="' + a.id + '">Delete</button></span></div>').join("") + '</div>'
+                    : '') +
+                '<h3 style="margin:18px 0 6px;">New alert</h3>' +
+                '<div class="two">' +
+                    '<div class="form-row"><label for="a-sport">Sport</label><select id="a-sport"><option value="All">Any sport</option><option selected>Padel</option><option>Pickleball</option><option>Tennis</option></select></div>' +
+                    '<div class="form-row"><label for="a-kind">Deal type</label><select id="a-kind"><option value="any">Court time or classes</option><option value="court">Court time</option><option value="class">Classes and clinics</option></select></div>' +
+                    '<div class="form-row"><label for="a-price">Max price per player</label><select id="a-price"><option value="">Any price</option><option value="10">$10</option><option value="15" selected>$15</option><option value="20">$20</option><option value="25">$25</option><option value="30">$30</option></select></div>' +
+                    '<div class="form-row"><label for="a-disc">At least</label><select id="a-disc"><option value="">Any discount</option><option value="25">25% off</option><option value="40">40% off</option><option value="50">50% off</option></select></div>' +
+                    '<div class="form-row"><label for="a-when">Time of day</label><select id="a-when"><option value="any">Any time</option><option value="morning">Mornings</option><option value="afternoon">Afternoons</option><option value="evening">Evenings</option></select></div>' +
+                    '<div class="form-row"><label for="a-miles">Distance</label><select id="a-miles"' + (myLoc ? "" : " disabled") + '><option value="">Anywhere in Austin</option><option value="5">Within 5 miles</option><option value="10">Within 10 miles</option><option value="20">Within 20 miles</option></select>' +
+                        (myLoc ? "" : '<span class="note">Set your location at the top of the page to use distance.</span>') + '</div>' +
+                '</div>' +
+                '<button type="button" class="big-btn" id="a-save">Create alert</button>' +
+                (canNotify && Notification.permission === "denied" ? '<p class="note">Notifications are blocked for this site in your browser settings, so alerts will show here and as a message on the page.</p>' : '') +
+                (matches.length
+                    ? '<div class="section-title"><h2>Matching deals</h2><span class="note">' + newIds.size + ' new</span></div>' +
+                      '<div class="deal-grid" id="alert-matches">' + matches.slice(0, 24).map(d =>
+                          dealCardHTML(d, true).replace('<div class="deal-card', '<div class="deal-card' + (newIds.has(d.id) ? " match-new" : ""))).join("") + '</div>'
+                    : (alerts.length ? '<p class="note" style="margin-top:16px;">No deals match your alerts right now. We\'ll keep checking.</p>' : '')),
+                true
+            );
+            // Everything on screen now counts as seen
+            matches.forEach(d => seenDeals.add(d.id));
+            writeStore("rallyhub-alert-seen", [...seenDeals].slice(-500));
+            updateAlertBadge(0);
+
+            $("a-save").addEventListener("click", async () => {
+                const a = {
+                    id: Date.now(), sport: $("a-sport").value, kind: $("a-kind").value,
+                    maxPrice: Number($("a-price").value) || null, minDiscount: Number($("a-disc").value) || null,
+                    when: $("a-when").value, maxMiles: Number($("a-miles").value) || null
+                };
+                alerts.push(a);
+                writeStore("rallyhub-alerts", alerts);
+                if (canNotify && Notification.permission === "default") {
+                    try { await Notification.requestPermission(); } catch (err) { /* ignore */ }
+                }
+                // Deals that already match count as new for a fresh alert, so mark nothing seen yet
+                await checkAlerts();
+                toast("Alert created: " + alertSummary(a));
+                openAlertsModal();
+            });
+            document.querySelectorAll("[data-del-alert]").forEach(btn => btn.addEventListener("click", async () => {
+                alerts = alerts.filter(a => String(a.id) !== btn.dataset.delAlert);
+                writeStore("rallyhub-alerts", alerts);
+                await checkAlerts();
+                openAlertsModal();
+            }));
+            const grid = $("alert-matches");
+            if (grid) grid.addEventListener("click", e => {
+                const grab = e.target.closest(".grab");
+                const heart = e.target.closest("[data-fav]");
+                if (grab) openDealModal(grab.dataset.deal);
+                if (heart) { toggleFav(Number(heart.dataset.fav)); openAlertsModal(); }
+            });
+        }
+        $("alert-btn").addEventListener("click", async () => { await checkAlerts(); openAlertsModal(); });
+        $("open-alerts").addEventListener("click", async () => { await checkAlerts(); openAlertsModal(); });
+        setInterval(checkAlerts, 120000);
+        setInterval(loadWeather, 1800000);
+
+
+        // ---------- Real prices ----------
+        function shortDate(iso) {
+            const [y, m, d] = iso.split("-").map(Number);
+            return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        }
+        function priceTableHTML(c) {
+            const pr = c.pricing;
+            if (!pr) {
+                return (c.price_per_court == null ? '' :
+                    '<p><strong>' + money(c.price_per_player) + '</strong> per player · <strong>' + money(c.price_per_court) + '</strong> per court (4 players)</p>') +
+                    '<p class="note">' + esc(c.price_note) + '</p>';
+            }
+            const per = v => pr.unit === "court"
+                ? '<strong>' + money(v) + '</strong> per court · ' + money(Math.round(v / 4 * 100) / 100) + ' per player (4 players)'
+                : '<strong>' + money(v) + '</strong> per player';
+            const length = pr.minutes ? pr.minutes + " min" : (pr.day_pass ? "full-day pass" : "");
+            const rows = pr.peak == null
+                ? '<tr><td>Court rental</td><td>Not published. Check the club\'s booking page.</td></tr>'
+                : pr.peak === pr.offpeak
+                ? '<tr><td>Price' + (length ? " (" + length + ")" : "") + '</td><td>' + per(pr.peak) + '</td></tr>'
+                : '<tr><td><span class="chip offpeak">Off-peak</span><br><span class="note">' + esc(pr.offpeak_text) + '</span></td><td>' + per(pr.offpeak) + (length ? " · " + length : "") + '</td></tr>' +
+                  '<tr><td><span class="chip peak">Peak</span><br><span class="note">All other times</span></td><td>' + per(pr.peak) + (length ? " · " + length : "") + '</td></tr>';
+            const also = (pr.also || []).map(a => '<tr><td>' + esc(a[0]) + '</td><td>' + (typeof a[1] === "number" ? (a[1] === 0 ? "Free" : money(a[1])) : esc(a[1])) + '</td></tr>').join("");
+            return '<h3 style="margin:10px 0 0;">Prices</h3>' +
+                '<table class="price-table">' + rows + also + '</table>' +
+                '<p class="note">' + esc(c.price_note) + '<br>Source: <a href="' + esc(pr.source) + '" target="_blank" rel="noopener">' + esc(pr.source_label) + '</a>' +
+                (pr.also_source && pr.also_source !== pr.source ? ' · classes: <a href="' + esc(pr.also_source) + '" target="_blank" rel="noopener">Playtomic</a>' : '') +
+                ' · checked ' + shortDate(pr.checked) + (pr.third_party ? '. Listed by a third party, so confirm with the club before you go.' : '.') + '</p>';
+        }
+
+        // ---------- AI assistant ("Rally") ----------
+        const aiHistory = [];
+        let aiBusy = false;
+        function aiFormat(text) {
+            // Escape, then light markdown: **bold**, bullet lists, paragraphs, and [[court:ID]] / [[deal:ID]] buttons
+            const lines = esc(text).split("\n");
+            let html = "", inList = false;
+            lines.forEach(line => {
+                const bullet = line.match(/^\s*[-*•]\s+(.*)/);
+                if (bullet) { if (!inList) { html += "<ul>"; inList = true; } html += "<li>" + bullet[1] + "</li>"; return; }
+                if (inList) { html += "</ul>"; inList = false; }
+                if (line.trim()) html += "<p>" + line + "</p>";
+            });
+            if (inList) html += "</ul>";
+            html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+            html = html.replace(/\[\[court:(\d+)\]\]/g, (m, id) => {
+                const c = cache[Number(id)];
+                return '<button type="button" class="ai-ref" data-court="' + id + '">' + (c ? "Open " + esc(c.sport.toLowerCase()) + " court" : "Open court") + ' &rarr;</button>';
+            });
+            html = html.replace(/\[\[deal:([\w-]+)\]\]/g, (m, id) => '<button type="button" class="ai-ref" data-deal="' + id + '">See deal &rarr;</button>');
+            return html.replace(/\[\[[^\]]*$/, "");      // hide a tag that's still streaming in
+        }
+        function aiAdd(role, text, cls) {
+            const div = document.createElement("div");
+            div.className = "ai-msg " + role + (cls ? " " + cls : "");
+            if (role === "user") div.textContent = text; else div.innerHTML = text;
+            $("ai-log").appendChild(div);
+            $("ai-log").scrollTop = $("ai-log").scrollHeight;
+            return div;
+        }
+        function openAssistant() {
+            $("ai-panel").classList.remove("hidden");
+            $("ai-fab").classList.add("hidden");
+            if (!$("ai-log").children.length) {
+                aiAdd("bot", aiFormat("Hi! I'm **Rally**, your RallyHub assistant. Ask me about courts, today's prices, deals, coaches, or the weather." +
+                    (myLoc ? "" : "\nTip: set your location at the top of the page and I can tell you what's closest.")));
+            }
+            setTimeout(() => $("ai-input").focus(), 50);
+        }
+        function closeAssistant() {
+            $("ai-panel").classList.add("hidden");
+            $("ai-fab").classList.remove("hidden");
+        }
+        async function askAssistant(question) {
+            question = question.trim();
+            if (!question || aiBusy) return;
+            aiBusy = true;
+            $("ai-send").disabled = true;
+            $("ai-suggest").classList.add("hidden");
+            aiAdd("user", question);
+            aiHistory.push({ role: "user", content: question });
+            const bubble = aiAdd("bot", '<span class="ai-typing"><span></span><span></span><span></span></span>');
+            let answer = "";
+            try {
+                if (!allCourts.length) await loadAllCourts();
+                const res = await fetch("/api/assistant", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ messages: aiHistory.slice(-12), location: myLoc })
+                });
+                if (!res.ok) {
+                    let msg = "Something went wrong. Try again.";
+                    try { msg = (await res.json()).error || msg; } catch (e) { /* not JSON */ }
+                    bubble.classList.add("err");
+                    bubble.textContent = msg;
+                    aiHistory.pop();
+                    return;
+                }
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    answer += decoder.decode(value, { stream: true });
+                    if (answer.startsWith("[[error]]")) continue;
+                    bubble.innerHTML = aiFormat(answer);
+                    $("ai-log").scrollTop = $("ai-log").scrollHeight;
+                }
+                if (answer.includes("[[error]]")) {
+                    bubble.classList.add("err");
+                    bubble.textContent = answer.split("[[error]]").pop();
+                    aiHistory.pop();
+                } else {
+                    aiHistory.push({ role: "assistant", content: answer });
+                }
+            } catch (err) {
+                bubble.classList.add("err");
+                bubble.textContent = "Couldn't reach the server. Is the app running?";
+                aiHistory.pop();
+            } finally {
+                aiBusy = false;
+                $("ai-send").disabled = false;
+                $("ai-input").focus();
+            }
+        }
+        $("ai-fab").addEventListener("click", openAssistant);
+        $("ai-close").addEventListener("click", closeAssistant);
+        $("ai-form").addEventListener("submit", e => {
+            e.preventDefault();
+            const q = $("ai-input").value;
+            $("ai-input").value = "";
+            askAssistant(q);
+        });
+        $("ai-input").addEventListener("keydown", e => {
+            if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("ai-form").requestSubmit(); }
+        });
+        $("ai-suggest").addEventListener("click", e => {
+            const b = e.target.closest("button");
+            if (b) askAssistant(b.textContent);
+        });
+        $("ai-log").addEventListener("click", async e => {
+            const ref = e.target.closest(".ai-ref");
+            if (!ref) return;
+            if (ref.dataset.court) {
+                if (!cache[ref.dataset.court]) await loadAllCourts();
+                openCourtModal(Number(ref.dataset.court));
+            } else if (ref.dataset.deal) {
+                if (!dealCache[ref.dataset.deal]) {
+                    try {
+                        const data = await (await fetch("/api/deals?date=week&sort=time")).json();
+                        data.deals.forEach(d => { dealCache[d.id] = d; });
+                    } catch (err) { /* ignore */ }
+                }
+                if (dealCache[ref.dataset.deal]) openDealModal(ref.dataset.deal);
+                else toast("That deal isn't available anymore.");
+            }
+        });
+
+        // ---------- Appearance (Fresh pro / Auto / Night court) ----------
+        const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+        function applyTheme(choice) {
+            const theme = choice === "auto" ? (darkQuery.matches ? "night" : "fresh") : choice;
+            document.documentElement.dataset.theme = theme;
+            document.querySelectorAll("[data-theme-choice]").forEach(b =>
+                b.setAttribute("aria-pressed", b.dataset.themeChoice === choice));
+            setMapTiles(theme);
+        }
+        document.querySelectorAll("[data-theme-choice]").forEach(b =>
+            b.addEventListener("click", () => {
+                localStorage.setItem("rallyhub-theme", b.dataset.themeChoice);
+                applyTheme(b.dataset.themeChoice);
+            }));
+        darkQuery.addEventListener("change", () => {
+            if ((localStorage.getItem("rallyhub-theme") || "auto") === "auto") applyTheme("auto");
+        });
+        applyTheme(localStorage.getItem("rallyhub-theme") || "auto");
+
+        // ---------- Start ----------
+        updatePriceLabel();
+        updateRateLabel();
+        updateDealMaxLabel();
+        updateFavCount();
+        showLocation();
+        if (myLoc) $("sort").value = "nearest";
+        loadCourts();
+        loadAllCourts();
+        loadWeather();
+        checkAlerts();
+    </script>
+</body>
+</html>

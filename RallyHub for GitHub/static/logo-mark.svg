@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 46" role="img" aria-label="RallyHub">
+  <defs>
+    <radialGradient id="rh-tennis" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#F6FF8A"/>
+      <stop offset=".55" stop-color="#CFE324"/>
+      <stop offset="1" stop-color="#8FA30C"/>
+    </radialGradient>
+    <radialGradient id="rh-padel" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#8CC4FF"/>
+      <stop offset=".55" stop-color="#2F7FE6"/>
+      <stop offset="1" stop-color="#123F86"/>
+    </radialGradient>
+    <radialGradient id="rh-pickle" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#FFC489"/>
+      <stop offset=".55" stop-color="#F7731F"/>
+      <stop offset="1" stop-color="#B23F07"/>
+    </radialGradient>
+    <radialGradient id="rh-hole" cx="50%" cy="35%" r="65%">
+      <stop offset="0" stop-color="#5A1E03"/>
+      <stop offset="1" stop-color="#8E3507"/>
+    </radialGradient>
+    <filter id="rh-fuzz" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="4"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 -.18"/>
+    </filter>
+    <clipPath id="rh-c1"><circle cx="23" cy="23" r="19"/></clipPath>
+    <clipPath id="rh-c2"><circle cx="54" cy="23" r="19"/></clipPath>
+    <clipPath id="rh-c3"><circle cx="85" cy="23" r="19"/></clipPath>
+  </defs>
+
+  <!-- Tennis ball: felt texture and the classic curved seam -->
+  <circle cx="23" cy="23" r="20.5" fill="#0B1B3A"/>
+  <circle cx="23" cy="23" r="19" fill="url(#rh-tennis)"/>
+  <g clip-path="url(#rh-c1)">
+    <rect x="4" y="4" width="38" height="38" filter="url(#rh-fuzz)" opacity=".5"/>
+    <path d="M9.5 7.5 C19 15 19 31 9.5 38.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M36.5 7.5 C27 15 27 31 36.5 38.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M9.5 7.5 C19 15 19 31 9.5 38.5" fill="none" stroke="#7E8F06" stroke-width=".7" stroke-dasharray="1.2 1.6" transform="translate(1.6 0)"/>
+    <path d="M36.5 7.5 C27 15 27 31 36.5 38.5" fill="none" stroke="#7E8F06" stroke-width=".7" stroke-dasharray="1.2 1.6" transform="translate(-1.6 0)"/>
+  </g>
+
+  <!-- Padel ball: pressurised felt ball, seam turned sideways, brand blue -->
+  <circle cx="54" cy="23" r="20.5" fill="#0B1B3A"/>
+  <circle cx="54" cy="23" r="19" fill="url(#rh-padel)"/>
+  <g clip-path="url(#rh-c2)">
+    <rect x="35" y="4" width="38" height="38" filter="url(#rh-fuzz)" opacity=".45"/>
+    <path d="M38.5 9.5 C46 19 62 19 69.5 9.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M38.5 36.5 C46 27 62 27 69.5 36.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+    <text x="54" y="25.6" text-anchor="middle" font-family="system-ui, -apple-system, Arial, sans-serif" font-size="5.3" font-weight="800" letter-spacing=".5" fill="#fff" opacity=".9">PADEL</text>
+  </g>
+
+  <!-- Pickleball: smooth plastic with drilled holes -->
+  <circle cx="85" cy="23" r="20.5" fill="#0B1B3A"/>
+  <circle cx="85" cy="23" r="19" fill="url(#rh-pickle)"/>
+  <g clip-path="url(#rh-c3)" fill="url(#rh-hole)">
+    <circle cx="85" cy="23" r="2.6"/>
+    <circle cx="85" cy="14.2" r="2.4"/><circle cx="92.6" cy="18.6" r="2.4"/><circle cx="92.6" cy="27.4" r="2.4"/>
+    <circle cx="85" cy="31.8" r="2.4"/><circle cx="77.4" cy="27.4" r="2.4"/><circle cx="77.4" cy="18.6" r="2.4"/>
+    <circle cx="85" cy="6" r="1.9"/><circle cx="93.5" cy="8.3" r="1.9"/><circle cx="99.7" cy="14.5" r="1.9"/>
+    <circle cx="102" cy="23" r="1.9"/><circle cx="99.7" cy="31.5" r="1.9"/><circle cx="93.5" cy="37.7" r="1.9"/>
+    <circle cx="85" cy="40" r="1.9"/><circle cx="76.5" cy="37.7" r="1.9"/><circle cx="70.3" cy="31.5" r="1.9"/>
+    <circle cx="68" cy="23" r="1.9"/><circle cx="70.3" cy="14.5" r="1.9"/><circle cx="76.5" cy="8.3" r="1.9"/>
+  </g>
+  <g fill="#FFD9B5" opacity=".35">
+    <circle cx="85" cy="24.4" r="1.1"/><circle cx="85" cy="15.5" r="1"/><circle cx="92.6" cy="19.9" r="1"/>
+    <circle cx="92.6" cy="28.7" r="1"/><circle cx="85" cy="33.1" r="1"/><circle cx="77.4" cy="28.7" r="1"/><circle cx="77.4" cy="19.9" r="1"/>
+  </g>
+
+  <!-- Shine on all three balls -->
+  <g fill="#fff">
+    <ellipse cx="16" cy="13" rx="6" ry="3.6" transform="rotate(-30 16 13)" opacity=".35"/>
+    <ellipse cx="47" cy="13" rx="6" ry="3.6" transform="rotate(-30 47 13)" opacity=".3"/>
+    <ellipse cx="78" cy="13" rx="6" ry="3.6" transform="rotate(-30 78 13)" opacity=".4"/>
+  </g>
+</svg>
