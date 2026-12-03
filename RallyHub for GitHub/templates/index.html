@@ -11,11 +11,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap">
     <script>
-        // Appearance: "fresh" (light), "night" (dark) or "auto" (follow the device).
+        // Appearance: "fresh" (light) or "night" (dark). First visit matches the device.
         (function () {
-            var choice = localStorage.getItem("rallyhub-theme") || "auto";
-            var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-            document.documentElement.dataset.theme = choice === "auto" ? (dark ? "night" : "fresh") : choice;
+            var choice = localStorage.getItem("rallyhub-theme");
+            if (choice !== "fresh" && choice !== "night") {
+                choice = window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "fresh";
+            }
+            document.documentElement.dataset.theme = choice;
         })();
     </script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -73,7 +75,7 @@
                        radial-gradient(900px 600px at -10% 30%, #2f7fe61a, transparent 60%);
             --card: #0d1d3b;
             --card-2: #12284f;
-            --ink: #eaf0ff;
+            --ink: #c9d6f2;
             --muted: #8fa3c7;
             --line: #213862;
             --primary: #d7ff3a;
@@ -83,7 +85,7 @@
             --on-pop: #0b1b3a;
             --pop-text: #d7ff3a;
             --header-bg: linear-gradient(120deg, #050d1f 0%, #0b1b3a 50%, #13306a 100%);
-            --header-ink: #ffffff;
+            --header-ink: #c9d6f2;
             --header-muted: #a9b9da;
             --court-line: #d7ff3a2e;
             --pill-bg: #132a52;
@@ -129,6 +131,13 @@
         }
         .court-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
         .court-art * { stroke: var(--court-line); }
+        .hero-brand { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+        .hero-brand img { height: clamp(70px, 11vw, 120px); width: auto; filter: drop-shadow(0 10px 22px #0007); animation: rise .5s ease both; }
+        .hero-name {
+            font-family: "Space Grotesk", "Inter", system-ui, sans-serif; font-weight: 800;
+            font-size: clamp(46px, 8vw, 84px); line-height: 1; letter-spacing: -2px;
+        }
+        .hero-name span { color: var(--pop); }
         .topbar {
             position: relative; max-width: 1200px; margin: 0 auto;
             display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -153,9 +162,17 @@
         .theme-switch button[aria-pressed="true"] { background: var(--pop); color: var(--on-pop); box-shadow: 0 2px 8px #0004; }
         .theme-switch svg { width: 15px; height: 15px; }
 
-        .hero { position: relative; max-width: 1200px; margin: 0 auto; padding: 34px 0 26px; text-align: center; }
+        .hero { position: relative; max-width: 1200px; margin: 0 auto; padding: 26px 0 32px; text-align: center; }
+        .home-balls { display: inline-flex; border-radius: 14px; padding: 4px; transition: transform .2s; }
+        .home-balls:hover { transform: translateY(-2px) scale(1.04); }
+        .home-balls img { height: 46px; width: auto; filter: drop-shadow(0 6px 12px #0006); }
+        .about-lead { font-size: 18px; font-weight: 700; margin: 4px 0 14px; }
+        .about-story { font-family: "Space Grotesk", "Inter", sans-serif; font-size: 19px; line-height: 1.55; border-left: 4px solid var(--pop); padding: 4px 0 4px 16px; margin: 0 0 10px; }
+        .about-sign { color: var(--muted); font-weight: 700; margin: 0 0 18px; }
+        .about-list { margin: 0 0 6px; padding-left: 20px; line-height: 1.8; }
         .hero h1 {
-            margin: 0 0 10px; font-size: clamp(32px, 5vw, 54px); line-height: 1.05; letter-spacing: -1.5px; font-weight: 800;
+            margin: 14px 0 0; font-size: clamp(18px, 2.4vw, 26px); line-height: 1.3; letter-spacing: -0.3px; font-weight: 700;
+            color: var(--header-ink);
         }
         .hero h1 .hl {
             color: var(--pop);
@@ -414,7 +431,7 @@
             background: var(--pill-bg); color: var(--muted); border-color: var(--line);
             text-decoration: line-through; cursor: not-allowed; transform: none; box-shadow: none;
         }
-        .demo-banner {
+        .info-banner {
             background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink);
             padding: 8px 12px; border-radius: 10px; font-size: 13px; margin: 10px 0;
         }
@@ -636,6 +653,23 @@
         #ai-input { flex: 1; resize: none; height: 42px; max-height: 120px; }
         .ai-foot { font-size: 11px; color: var(--muted); text-align: center; padding: 0 12px 10px; background: var(--card); }
 
+        /* Ball icons on sport buttons */
+        .pill img { width: 24px; height: 24px; vertical-align: -7px; margin-right: 7px; }
+        .pill .balls { display: inline-flex; margin-right: 7px; vertical-align: -7px; }
+        .pill .balls img { margin-right: 0; }
+        .pill .balls img + img { margin-left: -9px; }
+
+        /* Night court: no bright white anywhere, just soft night-blue */
+        [data-theme="night"] .theme-switch button:hover,
+        [data-theme="night"] .tab:hover { color: var(--header-ink); }
+        [data-theme="night"] .deals-hero { color: var(--header-ink); }
+        [data-theme="night"] .deals-hero p, [data-theme="night"] .spotlight .where { color: #a9b9da; }
+        [data-theme="night"] .hero-actions .btn-glass,
+        [data-theme="night"] .ai-head .ai-close { color: var(--header-ink); }
+        [data-theme="night"] .pin.booked { color: var(--header-ink); }
+        [data-theme="night"] .leaflet-popup-content-wrapper, [data-theme="night"] .leaflet-popup-tip { color: var(--ink); }
+        [data-theme="night"] .home-balls img, [data-theme="night"] .hero-name { filter: brightness(.95); }
+
         @media (max-width: 860px) {
             .layout, .post-layout { grid-template-columns: 1fr; }
             #map-wrap { position: static; order: -1; }
@@ -658,19 +692,24 @@
 <body>
     <header>
         <svg class="court-art" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke-width="2">
-            <rect x="140" y="40" width="920" height="420" rx="4"/>
-            <rect x="240" y="40" width="720" height="420"/>
-            <line x1="600" y1="40" x2="600" y2="460"/>
-            <line x1="240" y1="200" x2="960" y2="200"/>
-            <circle cx="600" cy="200" r="60"/>
+            <rect x="140" y="40" width="920" height="420"/>
+            <line x1="140" y1="93" x2="1060" y2="93"/>
+            <line x1="140" y1="407" x2="1060" y2="407"/>
+            <line x1="352" y1="93" x2="352" y2="407"/>
+            <line x1="848" y1="93" x2="848" y2="407"/>
+            <line x1="352" y1="250" x2="848" y2="250"/>
+            <line x1="600" y1="28" x2="600" y2="472" stroke-width="4"/>
         </svg>
         <img class="bounce-ball" src="{{ url_for('static', filename='favicon.svg') }}" alt="">
         <div class="topbar">
-            <a class="brand" href="/" aria-label="RallyHub home">
-                <img src="{{ url_for('static', filename='logo-mark.svg') }}" alt="">
-                <span class="brand-name">Rally<span>Hub</span></span>
+            <a class="home-balls" href="/" aria-label="RallyHub home" title="Home">
+                <img src="{{ url_for('static', filename='logo-mark.svg') }}" alt="RallyHub">
             </a>
             <div class="top-actions">
+            <button type="button" class="alert-btn" id="about-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+                About
+            </button>
             <span class="wx-now hidden" id="wx-now" title="Austin weather right now"></span>
             <button type="button" class="alert-btn" id="alert-btn" aria-label="Deal alerts">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
@@ -681,10 +720,6 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
                     <span class="label">Fresh pro</span>
                 </button>
-                <button type="button" data-theme-choice="auto" aria-pressed="false" title="Match my device">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
-                    <span class="label">Auto</span>
-                </button>
                 <button type="button" data-theme-choice="night" aria-pressed="false" title="Night court (dark)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
                     <span class="label">Night court</span>
@@ -693,14 +728,10 @@
             </div>
         </div>
         <div class="hero">
-            <h1>Find your court.<br>Find your coach. <span class="hl">Play more.</span></h1>
-            <p>Tennis, padel and pickleball across Austin: compare prices, spot free public courts, and book a coach.</p>
-            <div class="hero-stats">
-                <span><i style="background:var(--tennis)"></i>Tennis</span>
-                <span><i style="background:var(--padel)"></i>Padel</span>
-                <span><i style="background:var(--pickleball)"></i>Pickleball</span>
-                <span><i style="background:var(--pop)"></i>Free public courts</span>
-            </div>
+            <a class="hero-brand" href="/" aria-label="RallyHub home">
+                <span class="hero-name">Rally<span>Hub</span></span>
+            </a>
+            <h1>Find your court. Find your coach. <span class="hl">Play more!</span></h1>
         </div>
         <div class="tabs" role="tablist">
             <button class="tab active" id="tab-courts" role="tab" type="button" data-tab="courts">Courts</button>
@@ -731,35 +762,15 @@
                     <div class="pill-group">
                         <span>Sport</span>
                         <div class="pills" id="sport-pills">
-                            <button type="button" class="pill active" data-value="All">Tennis, Padel &amp; Pickleball</button>
+                            <button type="button" class="pill active" data-value="All"><span class="balls"><img src="{{ url_for('static', filename='ball-tennis.svg') }}" alt=""><img src="{{ url_for('static', filename='ball-padel.svg') }}" alt=""><img src="{{ url_for('static', filename='ball-pickleball.svg') }}" alt=""></span>All sports</button>
                             {% for s in sports %}
-                            <button type="button" class="pill" data-value="{{ s }}">{{ s }}</button>
+                            <button type="button" class="pill" data-value="{{ s }}"><img src="{{ url_for('static', filename='ball-' ~ s|lower ~ '.svg') }}" alt="">{{ s }}</button>
                             {% endfor %}
-                        </div>
-                    </div>
-                    <div class="pill-group">
-                        <span>Cost</span>
-                        <div class="pills" id="cost-pills">
-                            <button type="button" class="pill active" data-value="any">Free &amp; paid</button>
-                            <button type="button" class="pill" data-value="free">Free courts</button>
-                            <button type="button" class="pill" data-value="paid">Paid courts</button>
                         </div>
                     </div>
                 </div>
 
                 <form id="court-filters" class="filters" onsubmit="return false;">
-                    <div class="field">
-                        <label for="q">Search</label>
-                        <input type="text" id="q" placeholder="Name or area">
-                    </div>
-                    <div class="field">
-                        <label for="setting">Court type</label>
-                        <select id="setting">
-                            <option value="any">Indoor or outdoor</option>
-                            <option value="indoor">Indoor</option>
-                            <option value="outdoor">Outdoor</option>
-                        </select>
-                    </div>
                     <div class="field">
                         <label for="basis">Show prices</label>
                         <select id="basis">
@@ -813,17 +824,11 @@
                         </div>
                     </div>
                     <p class="wx-line" id="wx-line"></p>
-                    <p class="hint" style="margin-top:8px;">Pick a date and time to see that time's peak or off-peak price and the weather forecast. Free public courts are first-come, first-served; book paid courts on the club's own site.</p>
                 </div>
 
                 <div class="filter-actions">
-                    <label class="toggle"><input type="checkbox" id="saved-only"> Favorites only</label>
                     <button type="button" class="ghost" id="reset-courts">Reset filters</button>
                 </div>
-                <p class="hint">
-                    Court info comes from City of Austin Parks and Recreation and local news, with a source on every listing.
-                    Per-court cost assumes 4 players. Times in the availability calendar are a demo, not live club data.
-                </p>
             </div>
 
             <div id="compare-panel" class="panel">
@@ -862,16 +867,19 @@
                 <div class="spotlight" id="padel-spotlight"></div>
             </div>
 
+            <div class="section-title" style="margin-top:6px;"><h2>Club offers</h2><span class="note">Real offers from Austin clubs, checked Dec 3</span></div>
+            <div id="club-offers" class="deal-grid" style="margin-bottom:18px;"></div>
+
             <div class="panel">
                 <div class="date-strip" id="deal-dates" role="group" aria-label="Pick a day"></div>
                 <div class="pill-row">
                     <div class="pill-group">
                         <span>Sport</span>
                         <div class="pills" id="deal-sport-pills">
-                            <button type="button" class="pill active" data-value="All">All sports</button>
-                            <button type="button" class="pill" data-value="Padel">Padel</button>
-                            <button type="button" class="pill" data-value="Pickleball">Pickleball</button>
-                            <button type="button" class="pill" data-value="Tennis">Tennis</button>
+                            <button type="button" class="pill active" data-value="All"><span class="balls"><img src="{{ url_for('static', filename='ball-tennis.svg') }}" alt=""><img src="{{ url_for('static', filename='ball-padel.svg') }}" alt=""><img src="{{ url_for('static', filename='ball-pickleball.svg') }}" alt=""></span>All sports</button>
+                            <button type="button" class="pill" data-value="Padel"><img src="{{ url_for('static', filename='ball-padel.svg') }}" alt="">Padel</button>
+                            <button type="button" class="pill" data-value="Pickleball"><img src="{{ url_for('static', filename='ball-pickleball.svg') }}" alt="">Pickleball</button>
+                            <button type="button" class="pill" data-value="Tennis"><img src="{{ url_for('static', filename='ball-tennis.svg') }}" alt="">Tennis</button>
                         </div>
                     </div>
                     <div class="pill-group">
@@ -926,9 +934,9 @@
                     </div>
                 </form>
                 <div class="filter-actions">
-                    <label class="toggle"><input type="checkbox" id="deal-posted-only"> Only deals posted by clubs and coaches</label>
+                    <label class="toggle"><input type="checkbox" id="deal-posted-only"> Only real deals from clubs</label>
                 </div>
-                <div class="demo-banner">RallyHub doesn't take bookings or payments. Deals marked "Posted by" come from clubs and coaches: book them through their link. Deals marked "Sample" are made-up examples showing what clubs could post.</div>
+                <div class="info-banner">RallyHub doesn't take bookings or payments: book every deal on the club's own site. Deals marked "Club deal" are real sessions clubs list publicly. Deals marked "Sample" are examples of what clubs could post.</div>
             </div>
 
             <div class="results-head">
@@ -949,7 +957,7 @@
             </div>
             <div id="fav-results"></div>
             <div id="fav-deals-wrap" class="hidden">
-                <div class="section-title"><h2>Deals at your favorites this week</h2><span class="note">Demo deals</span></div>
+                <div class="section-title"><h2>Deals at your favorites this week</h2><span class="note">Includes sample deals</span></div>
                 <div id="fav-deals" class="deal-grid"></div>
             </div>
         </div>
@@ -969,9 +977,9 @@
                     <div class="pill-group">
                         <span>Sport</span>
                         <div class="pills" id="coach-sport-pills">
-                            <button type="button" class="pill active" data-value="All">Tennis, Padel &amp; Pickleball</button>
+                            <button type="button" class="pill active" data-value="All"><span class="balls"><img src="{{ url_for('static', filename='ball-tennis.svg') }}" alt=""><img src="{{ url_for('static', filename='ball-padel.svg') }}" alt=""><img src="{{ url_for('static', filename='ball-pickleball.svg') }}" alt=""></span>All sports</button>
                             {% for s in sports %}
-                            <button type="button" class="pill" data-value="{{ s }}">{{ s }}</button>
+                            <button type="button" class="pill" data-value="{{ s }}"><img src="{{ url_for('static', filename='ball-' ~ s|lower ~ '.svg') }}" alt="">{{ s }}</button>
                             {% endfor %}
                         </div>
                     </div>
@@ -1012,7 +1020,7 @@
                 <div class="filter-actions">
                     <button type="button" class="ghost" id="reset-coaches">Reset filters</button>
                 </div>
-                <p class="hint">Listings are written by coaches and not verified by RallyHub. Profiles marked "Sample" are made up for this demo.</p>
+                <p class="hint">Listings are written by coaches and not verified by RallyHub. Profiles marked "Sample" are examples, not real coaches.</p>
             </div>
 
             <div class="results-head">
@@ -1325,10 +1333,7 @@
         // ---------- Courts ----------
         function courtParams() {
             const p = new URLSearchParams();
-            p.set("q", $("q").value);
             p.set("sport", $("sport-pills").dataset.value);
-            p.set("cost", $("cost-pills").dataset.value);
-            p.set("setting", $("setting").value);
             p.set("basis", $("basis").value);
             p.set("sort", $("sort").value);
             if (Number($("max_price").value) < 100) p.set("max_price", $("max_price").value);
@@ -1341,7 +1346,7 @@
         }
 
         function visibleCourts() {
-            let list = $("saved-only").checked ? lastResults.filter(c => favs.has(c.id)) : lastResults;
+            let list = lastResults;
             list = withinMiles(list, Number($("max-dist").value));
             if ($("sort").value === "nearest" && myLoc) list = byDistance(list);
             return list;
@@ -1412,8 +1417,7 @@
 
             if (!courts.length) {
                 $("court-results").innerHTML = '<div class="panel empty">' +
-                    ($("saved-only").checked ? "None of your favorites match. Tap the heart on a court to add it."
-                                             : "No courts match your search. Try changing the filters.") + '</div>';
+                    "No courts match those filters. Try a higher max price or a different distance." + '</div>';
                 drawMarkers([]);
                 return;
             }
@@ -1480,10 +1484,8 @@
         }
 
         setupPills("sport-pills", loadCourts);
-        setupPills("cost-pills", loadCourts);
         $("court-filters").addEventListener("input", () => { updatePriceLabel(); scheduleLoad(); });
         $("court-filters").addEventListener("change", scheduleLoad);
-        $("saved-only").addEventListener("change", renderCourts);
         $("play-date").min = todayStr();
         $("play-date").addEventListener("change", loadCourts);
         $("play-hour").addEventListener("change", () => {
@@ -1495,11 +1497,9 @@
         function resetCourtFilters() {
             $("court-filters").reset();
             resetPills("sport-pills");
-            resetPills("cost-pills");
             $("play-date").value = "";
             $("play-hour").value = "";
             $("open-only").checked = false;
-            $("saved-only").checked = false;
             updatePriceLabel();
         }
         $("reset-courts").addEventListener("click", () => { resetCourtFilters(); loadCourts(); });
@@ -1589,6 +1589,7 @@
 
         function postedText(c) {
             if (c.sample) return "Sample listing";
+            if (c.id >= 100 && !c.posted) return c.type === "academy" ? "Austin tennis academy" : "Austin coach";
             const d = daysAgo(c.posted);
             if (d === null) return "Just now";
             if (d <= 0) return "Posted today";
@@ -1601,20 +1602,25 @@
             const sports = (c.sports || []).length ? c.sports : ["Sport"];
             const d = daysAgo(c.posted);
             const isNew = !c.sample && (preview || (d !== null && d <= 7));
-            const rate = c.rate === "" || c.rate == null || isNaN(c.rate) ? "$--" : money(Number(c.rate));
+            const rate = c.rate_text ? esc(c.rate_text) : (c.rate === "" || c.rate == null || isNaN(c.rate) ? "$--" : money(Number(c.rate)));
+            const perHour = c.rate_text ? "" : "<small>/hr</small>";
             return '<div class="coach-card"' + (preview ? '' : ' data-id="' + c.id + '" tabindex="0" role="button" aria-label="View listing for ' + esc(c.name) + '"') + '>' +
                 '<div class="coach-top">' +
                     '<div class="coach-name"><div class="avatar">' + esc(initials(c.name)) + '</div>' +
                         '<div><h3>' + esc(c.name || "Your name") + '</h3>' +
                         sports.map(s => '<span class="chip ' + esc(s) + '">' + esc(s) + '</span>').join("") +
                         (isNew ? '<span class="chip new">New</span>' : '') +
+                        (c.type === "academy" ? '<span class="chip first">Academy</span>' : '') +
+                        (c.title ? '<span class="chip cheapest">' + esc(c.title) + '</span>' : '') +
                         (c.sample ? '<span class="chip sample">Sample</span>' : '') +
                         '</div></div>' +
-                    '<div class="price-col" style="min-width:0;"><div class="price">' + rate + '<small>/hr</small></div></div>' +
+                    '<div class="price-col" style="min-width:0;"><div class="price"' + (c.rate_text ? ' style="font-size:18px;"' : '') + '>' + rate + perHour + '</div></div>' +
                 '</div>' +
                 '<p class="bio">' + esc(c.bio || "Your description appears here.") + '</p>' +
                 '<dl class="facts">' +
-                    '<dt>Experience</dt><dd>' + (c.years === "" || c.years == null ? "--" : esc(c.years) + " yrs coaching") + '</dd>' +
+                    (c.academy ? '<dt>Academy</dt><dd>' + esc(c.academy) + '</dd>' : '') +
+                    (c.club ? '<dt>Club</dt><dd>' + esc(c.club) + '</dd>' : '') +
+                    (c.type === "academy" || c.years == null ? '' : '<dt>Experience</dt><dd>' + (c.years === "" || c.years == null ? "--" : esc(c.years) + " yrs coaching") + '</dd>') +
                     '<dt>Levels</dt><dd>' + esc((c.levels || []).join(", ") || "--") + '</dd>' +
                     '<dt>Teaches</dt><dd>' + esc((c.groups || []).join(", ") || "--") + '</dd>' +
                     '<dt>Lessons</dt><dd>' + esc((c.formats || []).join(", ") || "--") + '</dd>' +
@@ -1687,7 +1693,7 @@
             if (e.key === "Escape" && $("overlay").classList.contains("open")) closeModal();
         });
 
-        // --- Court details + demo booking calendar ---
+        // --- Court details ---
         let selectedHour = null;
         let modalCourt = null;
 
@@ -1728,117 +1734,41 @@
             openModal(header + priceTableHTML(c) + links);
         }
 
-        function selectSlot(btn) {
-            selectedHour = Number(btn.dataset.hour);
-            document.querySelectorAll(".slot").forEach(s => s.classList.toggle("selected", s === btn));
-            $("book-form").classList.remove("hidden");
-            $("book-btn").disabled = false;
-            $("book-btn").textContent = "Book " + (btn.dataset.label || btn.textContent) + " (demo)";
-        }
-
-        async function loadSlots() {
-            const day = $("slot-date").value;
-            selectedHour = null;
-            $("book-btn").disabled = true;
-            $("book-btn").textContent = "Book this time (demo)";
-            $("book-form").classList.add("hidden");
-            $("book-msg").innerHTML = "";
-            if (!day) { $("slots").innerHTML = ""; return; }
-            $("slots").innerHTML = '<span class="note">Loading times...</span>';
-            try {
-                const res = await fetch("/api/courts/" + modalCourt.id + "/slots?date=" + encodeURIComponent(day));
-                const data = await res.json();
-                if (!res.ok) { $("slots").innerHTML = '<div class="error">' + esc(data.error || "Could not load times") + '</div>'; return; }
-                $("slots").innerHTML = data.slots.map(s =>
-                    '<button type="button" class="slot ' + (s.status === "booked" ? "booked" : "") + '" data-hour="' + s.hour + '" data-label="' + esc(s.label) + '"' +
-                    (s.status === "booked" ? ' disabled' : '') + '>' + esc(s.label) +
-                    (s.price_per_player != null ? '<small>' + money(s.price_per_player) + '/player' + (s.period === "peak" ? " · peak" : s.period ? " · off-peak" : "") + '</small>' : '') +
-                    '</button>'
-                ).join("");
-                // If the player already picked a time in the filters, preselect it when it's open.
-                const wanted = $("play-hour").value;
-                if (wanted !== "" && day === $("play-date").value) {
-                    const btn = document.querySelector('.slot[data-hour="' + wanted + '"]:not(.booked)');
-                    if (btn) selectSlot(btn);
-                }
-            } catch (err) {
-                $("slots").innerHTML = '<div class="error">Could not load times. Is the server running?</div>';
-            }
-        }
-
-        async function submitBooking() {
-            const name = $("book-name").value.trim();
-            if (!name) { $("book-msg").innerHTML = '<div class="error">Please enter your name.</div>'; return; }
-            if (selectedHour === null) return;
-            $("book-btn").disabled = true;
-            try {
-                const res = await fetch("/api/bookings", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ court_id: modalCourt.id, date: $("slot-date").value, hour: selectedHour, name: name })
-                });
-                const data = await res.json();
-                await loadSlots();
-                if (res.ok) {
-                    $("book-msg").innerHTML = '<div class="success">' + esc(data.message) + '</div>';
-                    toast("Demo booking confirmed");
-                    loadCourts();   // refresh map colors for the chosen time
-                } else {
-                    $("book-msg").innerHTML = '<div class="error">' + esc(data.error || "Booking failed") + '</div>';
-                }
-            } catch (err) {
-                $("book-msg").innerHTML = '<div class="error">Could not reach the server.</div>';
-                $("book-btn").disabled = false;
-            }
-        }
 
         // --- Coach listing details ---
         function openCoachModal(id) {
             const c = coachCache[id];
             if (!c) return;
             const mine = !!myTokens[c.id];
-            const contact = c.contact
-                ? '<p><strong>Contact:</strong> ' + esc(c.contact) + '</p>'
-                : '<p class="note">This coach has not shared contact details. Send a request below.</p>';
+            const contact = (c.website ? '<p class="actions"><a class="btn big-btn" href="' + esc(c.website) + '" target="_blank" rel="noopener">Visit ' + esc(hostOf(c.website)) + ' &#8599;</a></p>' : '') +
+                (c.contact ? '<p><strong>Contact:</strong> ' + (/^[\d\s()+.-]{7,}$/.test(c.contact)
+                    ? '<a href="tel:' + esc(c.contact.replace(/[^\d+]/g, "")) + '">' + esc(c.contact) + '</a>' : esc(c.contact)) + '</p>' : '') +
+                (c.club ? '<p class="note">Book clinics and private lessons with ' + esc(c.name.split(" ")[0]) + ' through ' + esc(c.club) + '.</p>' : '') +
+                (c.sample ? '<p class="note">Sample profile: an example of how pickleball coaches will appear on RallyHub.</p>' : '') +
+                (!c.website && !c.contact && !c.sample ? '<p class="note">Contact details are coming soon.</p>' : '');
 
             openModal(
                 '<div class="coach-name" style="margin-bottom:10px;"><div class="avatar">' + esc(initials(c.name)) + '</div>' +
                 '<div><h2 id="modal-title">' + esc(c.name) + '</h2>' +
                 c.sports.map(s => '<span class="chip ' + esc(s) + '">' + esc(s) + '</span>').join("") +
                 (c.sample ? '<span class="chip sample">Sample</span>' : '') + '</div></div>' +
-                '<p class="price" style="margin:6px 0 12px;">' + money(c.rate) + '<small>/hr</small></p>' +
+                (c.type === "academy" ? '<span class="chip first">Academy</span>' : '') + (c.title ? '<span class="chip cheapest">' + esc(c.title) + '</span>' : '') +
+                '<p class="price" style="margin:6px 0 12px;">' + (c.rate_text ? esc(c.rate_text) : money(c.rate) + '<small>/hr</small>') + '</p>' +
                 '<p>' + esc(c.bio) + '</p>' +
                 '<dl class="facts" style="font-size:14px;">' +
-                    '<dt>Experience</dt><dd>' + esc(c.years) + ' years coaching</dd>' +
+                    (c.academy ? '<dt>Academy</dt><dd>' + esc(c.academy) + '</dd>' : '') +
+                    (c.club ? '<dt>Club</dt><dd>' + esc(c.club) + '</dd>' : '') +
+                    (c.years != null ? '<dt>Experience</dt><dd>' + esc(c.years) + ' years coaching</dd>' : '') +
                     '<dt>Skill levels</dt><dd>' + esc(c.levels.join(", ")) + '</dd>' +
                     '<dt>Teaches</dt><dd>' + esc(c.groups.join(", ")) + '</dd>' +
                     '<dt>Lesson types</dt><dd>' + esc(c.formats.join(", ")) + '</dd>' +
                     '<dt>Area</dt><dd>' + esc(c.area) + '</dd>' +
                     '<dt>Listing</dt><dd>' + esc(postedText(c)) + '</dd>' +
                 '</dl>' + contact +
-                '<hr style="border:none;border-top:1px solid var(--line);margin:18px 0;">' +
-                '<h3 style="margin:0;">Request a lesson</h3>' +
-                '<div class="demo-banner">Demo only: this form does not send anything to the coach.</div>' +
-                '<div class="two">' +
-                    '<div class="form-row"><label for="lesson-name">Your name</label><input type="text" id="lesson-name"></div>' +
-                    '<div class="form-row"><label for="lesson-level">Your level</label><select id="lesson-level">' +
-                        c.levels.map(l => '<option>' + esc(l) + '</option>').join("") + '</select></div>' +
-                '</div>' +
-                '<div class="form-row"><label for="lesson-msg">Message (optional)</label><textarea id="lesson-msg" rows="3" placeholder="What would you like to work on?"></textarea></div>' +
-                '<div class="actions"><button type="button" id="lesson-send">Send request (demo)</button>' +
-                (mine ? '<button type="button" class="danger" id="delete-listing">Remove my listing</button>' : '') + '</div>' +
-                '<div id="lesson-out"></div>'
+                (mine ? '<div class="actions"><button type="button" class="danger" id="delete-listing">Remove my listing</button></div>' : '')
             );
 
-            $("lesson-send").addEventListener("click", () => {
-                const name = $("lesson-name").value.trim();
-                if (!name) { $("lesson-out").innerHTML = '<div class="error">Please enter your name.</div>'; return; }
-                $("lesson-out").innerHTML = '<div class="success">Thanks, ' + esc(name) + '! In the real RallyHub, ' +
-                    esc(c.name) + ' would receive your request for a ' + esc($("lesson-level").value.toLowerCase()) +
-                    ' lesson. Nothing was sent in this demo.</div>';
-                $("lesson-send").disabled = true;
-                toast("Demo lesson request created");
-            });
+
 
             if (mine) $("delete-listing").addEventListener("click", async () => {
                 const res = await fetch("/api/coaches/" + c.id, { method: "DELETE", headers: { "X-Edit-Token": myTokens[c.id] } });
@@ -2072,12 +2002,12 @@
             return '<div class="deal-card' + (d.hot ? " hot" : "") + '">' +
                 '<div class="deal-top">' +
                     '<div class="deal-time">' + esc(d.time) + '<small>' + (showDate ? dayLabel(d.date, true) + " · " : "") + d.minutes + ' min</small></div>' +
-                    '<div class="off-badge">' + d.discount + '%<br><span style="font-size:11px">OFF</span></div>' +
+                    '<div class="off-badge">' + (d.price === 0 ? 'FREE' : d.discount + '%<br><span style="font-size:11px">OFF</span>') + '</div>' +
                 '</div>' +
                 '<div>' +
                     '<span class="chip ' + esc(d.sport) + '">' + esc(d.sport) + '</span>' +
                     '<span class="chip kind">' + (d.kind === "court" ? "Court time" : "Class") + '</span>' +
-                    (d.sample ? '<span class="chip sample">Sample</span>' : '<span class="chip posted">Posted by ' + esc(d.posted_by) + '</span>') +
+                    (d.sample ? '<span class="chip sample">Sample</span>' : d.real ? '<span class="chip posted">&#10003; Club deal</span>' : '<span class="chip posted">Posted by ' + esc(d.posted_by) + '</span>') +
                     wxChip(d.date, d.hour, d.setting) +
                     (d.flash ? '<span class="chip flash" data-start="' + d.id + '">Flash · ' + startsIn(d) + '</span>' : (d.hot ? '<span class="chip hotchip">Hot deal</span>' : '')) +
                 '</div>' +
@@ -2086,10 +2016,10 @@
                     (d.coach ? '<br>Coach: ' + esc(d.coach.name) : '') +
                     (distLabel(d) ? '<br><strong>' + distLabel(d) + '</strong>' : '') +
                 '</p>' +
-                '<div><span class="chip spots">' + spotsText + '</span></div>' +
+                (d.real ? '' : '<div><span class="chip spots">' + spotsText + '</span></div>') +
                 '<button type="button" class="heart deal-heart ' + (fav ? "on" : "") + '" data-fav="' + d.court_id + '" aria-label="' + (fav ? "Remove venue from favorites" : "Add venue to favorites") + '" aria-pressed="' + fav + '">' + (fav ? "&#9829;" : "&#9825;") + '</button>' +
                 '<div class="deal-bottom">' +
-                    '<div class="deal-price">$' + d.price + '<s>$' + d.regular + '</s><small>per player' + (players > 1 ? " · $" + (d.price * players) + " for " + players : "") + '</small></div>' +
+                    '<div class="deal-price">' + (d.price === 0 ? 'Free' : '$' + d.price) + '<s>$' + d.regular + '</s><small>per player' + (players > 1 ? " · $" + (d.price * players) + " for " + players : "") + '</small></div>' +
                     '<button type="button" class="big-btn grab" data-deal="' + d.id + '">See deal</button>' +
                 '</div>' +
             '</div>';
@@ -2125,6 +2055,7 @@
                 renderDealDates(data.days);
                 lastDeals = data.deals;
                 lastDeals.forEach(d => { dealCache[d.id] = d; });
+                renderOffers(data.offers || []);
             } catch (err) {
                 $("deal-results").innerHTML = '<div class="panel empty" style="grid-column:1/-1;">Could not load deals. Is the server running?</div>';
                 return;
@@ -2142,15 +2073,27 @@
                 ? list.map(d => dealCardHTML(d, false)).join("")
                 : '<div class="panel empty" style="grid-column:1/-1;">No deals match. Try another day or loosen the filters.</div>';
         }
+        function renderOffers(offers) {
+            $("club-offers").innerHTML = offers.map(o =>
+                '<div class="deal-card">' +
+                    '<div class="deal-top"><div><span class="chip ' + esc(o.sport) + '">' + esc(o.sport) + '</span><span class="chip posted">&#10003; Club offer</span></div>' +
+                    '<div class="off-badge">' + (o.price === 0 ? 'FREE' : '$' + o.price) + '</div></div>' +
+                    '<h3 class="deal-title">' + esc(o.title) + '</h3>' +
+                    '<p class="deal-meta">' + esc(o.club) + '<br>' + esc(o.detail) + (o.ends ? '<br><strong>Ends ' + esc(o.ends) + '</strong>' : '') + '</p>' +
+                    '<div class="deal-bottom"><div class="deal-price">' + (o.price === 0 ? 'Free' : '$' + o.price) +
+                        (o.value ? '<s>$' + o.value + '</s><small>club-listed value</small>' : '<small>' + (o.price === 0 ? 'no cost' : 'one-time') + '</small>') + '</div>' +
+                    '<a class="btn big-btn" href="' + esc(o.url) + '" target="_blank" rel="noopener">Get offer &#8599;</a></div>' +
+                '</div>').join("");
+        }
         async function loadSpotlight() {
             try {
-                const data = await (await fetch("/api/deals?date=" + dealDay + "&sport=Padel&sort=price")).json();
+                const data = await (await fetch("/api/deals?date=" + dealDay + "&sport=Padel&sort=price&posted_only=1")).json();
                 const best = data.deals[0];
                 $("padel-spotlight").innerHTML = best
                     ? '<div class="label">Cheapest padel ' + (dealDay === todayStr() ? "today" : dayLabel(dealDay, true)) + '</div>' +
-                      '<div class="big">$' + best.price + '<span style="font-size:15px;color:#c9d5f0"> / player</span></div>' +
-                      '<div class="where">' + esc(best.time) + ' at ' + esc(best.venue) + ' · ' + best.discount + '% off</div>'
-                    : '<div class="label">Cheapest padel</div><div class="where">No padel deals left for this day. Try tomorrow.</div>';
+                      '<div class="big">' + (best.price === 0 ? 'Free' : '$' + best.price + '<span style="font-size:15px;color:#c9d5f0"> / player</span>') + '</div>' +
+                      '<div class="where">' + esc(best.title) + ', ' + esc(best.time) + ' at ' + esc(best.venue) + '</div>'
+                    : '<div class="label">Best padel starter offer</div><div class="big">$39</div><div class="where">Padel39 Player Pass: 90-min clinic + leveling session ($80 value)</div>';
             } catch (err) { $("padel-spotlight").innerHTML = ""; }
         }
 
@@ -2192,14 +2135,14 @@
                 '<h2 id="modal-title">' + esc(d.title) + '</h2>' +
                 '<p class="meta" style="margin-bottom:6px;">' +
                     '<span class="chip ' + esc(d.sport) + '">' + esc(d.sport) + '</span>' +
-                    '<span class="chip off-badge" style="display:inline-block;padding:3px 10px;font-size:12px;">' + d.discount + '% off</span><br>' +
+                    '<span class="chip off-badge" style="display:inline-block;padding:3px 10px;font-size:12px;">' + (d.price === 0 ? 'Free' : d.discount + '% off') + '</span><br>' +
                     dayLabel(d.date, true) + ' at ' + esc(d.time) + ' · ' + d.minutes + ' min<br>' +
                     esc(d.venue) + ' · ' + esc(d.address) +
                     (d.coach ? '<br>Coach: ' + esc(d.coach.name) : '') +
                     (distLabel(d) ? '<br>' + distLabel(d) : '') +
                 '</p>' +
                 (wxText(d.date, d.hour) ? '<p class="wx-line">Forecast: ' + wxText(d.date, d.hour, d.setting) + '</p>' : '') +
-                (!d.sample ? '<p class="note">Posted by ' + esc(d.posted_by) + (d.contact ? ' · Contact: ' + esc(d.contact) : '') + '</p>' : '') +
+                (!d.sample && !d.real ? '<p class="note">Posted by ' + esc(d.posted_by) + (d.contact ? ' · Contact: ' + esc(d.contact) : '') + '</p>' : '') +
                 dealLinkHTML(d) +
                 (d.post_id && dealTokens[d.post_id] ? '<p style="margin-top:14px;"><button type="button" class="danger" id="remove-deal">Remove my deal</button></p>' : '')
             );
@@ -2224,13 +2167,18 @@
             const url = contactUrl || bookUrl(court);
             const where = hostOf(url) || "the club's site";
             const players = Number($("deal-players").value);
-            const total = '<p class="claim-total">' + players + ' player' + (players > 1 ? "s" : "") + ': <strong>$' + (d.price * players) + '</strong> ' +
+            const total = '<p class="claim-total">' + players + ' player' + (players > 1 ? "s" : "") + ': <strong>' + (d.price === 0 ? 'Free' : '$' + (d.price * players)) + '</strong> ' +
                 '<span class="note">instead of $' + (Math.round(d.regular * players * 100) / 100) + '</span></p>';
             if (d.sample) {
-                return total + '<div class="demo-banner">Sample deal: this is an example of what clubs could post on RallyHub. ' +
+                return total + '<div class="info-banner">Sample deal: this is an example of what clubs could post on RallyHub. ' +
                     esc(d.venue) + ' isn\'t offering it.' +
                     (d.sample_price ? ' The regular price is also an example, since this club doesn\'t publish prices.' : ' The regular price is the club\'s real published price.') + '</div>' +
                     (url ? '<p><a class="btn ghost" href="' + esc(url) + '" target="_blank" rel="noopener">See ' + esc(d.venue) + ' on ' + esc(where) + ' &#8599;</a></p>' : '');
+            }
+            if (d.real) {
+                return total + '<p class="note">Real session listed by ' + esc(d.venue) + ' on ' + esc(where) + ' (checked Dec 3). ' +
+                    'The usual price is what the club charges for a similar session. Spots fill up, so book on the club\'s page.</p>' +
+                    (url ? '<p><a class="btn big-btn" href="' + esc(url) + '" target="_blank" rel="noopener">Book on ' + esc(where) + ' &#8599;</a></p>' : '');
             }
             return total + '<p class="note">RallyHub doesn\'t take bookings. Book this deal directly with ' + esc(d.posted_by) +
                 ' and mention you found it on RallyHub.</p>' +
@@ -2287,16 +2235,31 @@
             if (!el) return;
             const d = $("play-date").value, h = $("play-hour").value;
             if (!weather) { el.textContent = ""; return; }
-            if (!d || h === "") { el.textContent = "Pick a date and time to see the weather forecast for outdoor courts."; return; }
+            if (!d || h === "") { el.textContent = ""; return; }
             const t = wxText(d, Number(h));
             el.innerHTML = t ? "Forecast for " + dayLabel(d, true) + " at " + hourLabel(Number(h)) + ": " + t
                              : "No forecast yet for that time (forecasts cover the next 7 days).";
         }
+        // Backup: if the server can't reach the weather service (busy shared hosting),
+        // ask Open-Meteo straight from the visitor's browser and use the same shape.
+        async function weatherFromBrowser() {
+            const url = "https://api.open-meteo.com/v1/forecast?latitude=30.2672&longitude=-97.7431" +
+                "&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code" +
+                "&current=temperature_2m,weather_code&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=8";
+            const raw = await (await fetch(url)).json();
+            const hours = {};
+            raw.hourly.time.forEach((stamp, i) => {
+                hours[stamp.slice(0, 13)] = {
+                    temp: Math.round(raw.hourly.temperature_2m[i]), feels: Math.round(raw.hourly.apparent_temperature[i]),
+                    rain: raw.hourly.precipitation_probability[i] || 0, code: raw.hourly.weather_code[i]
+                };
+            });
+            return { now: { temp: Math.round(raw.current.temperature_2m), code: raw.current.weather_code }, hours };
+        }
         async function loadWeather() {
             try {
                 const res = await fetch("/api/weather");
-                if (!res.ok) return;
-                weather = await res.json();
+                weather = res.ok ? await res.json() : await weatherFromBrowser();
                 const look = wxLook(weather.now.code);
                 $("wx-now").textContent = look[1] + " Austin " + weather.now.temp + "°F";
                 $("wx-now").title = "Austin right now: " + look[2];
@@ -2697,13 +2660,39 @@
             }
         });
 
-        // ---------- Appearance (Fresh pro / Auto / Night court) ----------
-        const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+        // ---------- About ----------
+        function openAbout() {
+            openModal(
+                '<h2 id="modal-title">About RallyHub</h2>' +
+                '<p class="about-lead">Tennis, padel and pickleball across Austin: compare prices, spot free public courts, find deals, and connect with coaches.</p>' +
+                '<h3 style="margin:0 0 8px;">Why I built it</h3>' +
+                '<p class="about-story">It was really hard for me to find tennis, padel and pickleball courts I could use in my area. ' +
+                'I wanted courts that were free or cheap. I also wanted coaches to have a way to promote themselves, since there\'s no platform that does that right now.</p>' +
+                '<p class="about-sign">Bernie Clemente, RallyHub founder</p>' +
+                '<h3 style="margin:0 0 6px;">What you can do here</h3>' +
+                '<ul class="about-list">' +
+                    '<li>Find free public courts and compare real club prices, including peak and off-peak</li>' +
+                    '<li>See deals and set alerts so you hear about cheap court time and classes</li>' +
+                    '<li>Find coaches and academies, and coaches can list themselves for free</li>' +
+                    '<li>Ask Rally, our AI assistant, anything about courts, prices, deals and coaches</li>' +
+                '</ul>' +
+                '<p class="note">RallyHub is an independent guide. Bookings and payments happen on each club\'s own website.</p>'
+            );
+        }
+        $("about-btn").addEventListener("click", openAbout);
+
+        // ---------- Appearance (Fresh pro / Night court) ----------
+        function startingTheme() {
+            const saved = localStorage.getItem("rallyhub-theme");
+            if (saved === "fresh" || saved === "night") return saved;
+            return window.matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "fresh";
+        }
         function applyTheme(choice) {
-            const theme = choice === "auto" ? (darkQuery.matches ? "night" : "fresh") : choice;
+            const theme = choice === "night" ? "night" : "fresh";
             document.documentElement.dataset.theme = theme;
             document.querySelectorAll("[data-theme-choice]").forEach(b =>
-                b.setAttribute("aria-pressed", b.dataset.themeChoice === choice));
+                b.setAttribute("aria-pressed", b.dataset.themeChoice === theme));
             setMapTiles(theme);
         }
         document.querySelectorAll("[data-theme-choice]").forEach(b =>
@@ -2711,10 +2700,7 @@
                 localStorage.setItem("rallyhub-theme", b.dataset.themeChoice);
                 applyTheme(b.dataset.themeChoice);
             }));
-        darkQuery.addEventListener("change", () => {
-            if ((localStorage.getItem("rallyhub-theme") || "auto") === "auto") applyTheme("auto");
-        });
-        applyTheme(localStorage.getItem("rallyhub-theme") || "auto");
+        applyTheme(startingTheme());
 
         // ---------- Start ----------
         updatePriceLabel();
