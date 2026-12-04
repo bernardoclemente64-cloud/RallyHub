@@ -1053,7 +1053,8 @@ def assistant_live_context(location):
         out.append("{} | {} | {} | {} | {} | {} | {} [{}] | ${} | ${} | {}% | {} | {}".format(
             d["id"], date.fromisoformat(d["date"]).strftime("%a %b %d"), d["time"], d["sport"],
             "court time" if d["kind"] == "court" else "class", d["title"], d["venue"], d["court_id"],
-            d["price"], usd(d["regular"]).lstrip("$"), d["discount"], d["spots_left"],
+            d["price"], usd(d["regular"]).lstrip("$"), d["discount"],
+            "not listed (check the club)" if d.get("real") else d["spots_left"],
             "sample (made-up example)" if d["sample"] else ("real club listing" if d.get("real") else "posted by " + d["posted_by"])))
     out.append("\n## Ongoing club offers (real)")
     for o in CLUB_OFFERS:
